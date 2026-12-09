@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 
 /** GitHub proje adresi; depo açılınca buraya yazılır (boşken gösterilmez). */
-const val PROJECT_URL = ""
+const val PROJECT_URL = "https://github.com/Fakimun/video-yakala-tv"
 
 // ===================================================================== İlk açılış
 
