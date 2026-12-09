@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e0e13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/simge.png">
+<link rel="apple-touch-icon" href="/simge.png">
+<title>Video Yakala</title>
+<style>
+:root {
+  --bg: #0e0e13; --bg2: #16161e; --card: #1d1d27; --card2: #262632; --line: #2c2c3a;
+  --text: #f1f1f5; --dim: #9d9db0; --dim2: #6d6d80;
+  --a1: #ff5c6e; --a2: #b04cd9; --a3: #5b6cff; --ok: #6ee7a8; --bad: #ff9b9b;
+  --grad: linear-gradient(90deg, #ff5c6e, #b04cd9 55%, #5b6cff);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* iPhone yazı kutusuna dokununca 16 pikselden küçük yazıda sayfayı büyütür */
+input, textarea, select { font-size: 16px !important; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; }
+body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+button, input, textarea, select { font: inherit; color: inherit; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+header { position: sticky; top: 0; z-index: 5; background: rgba(14,14,19,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+header .wrap { display: flex; align-items: center; gap: 10px; height: 56px; }
+header img { width: 30px; height: 30px; border-radius: 8px; }
+header b { font-size: 18px; }
+.tv { margin-left: auto; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--dim); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim2); }
+.dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.dot.off { background: var(--bad); }
+h1 { font-size: 22px; margin: 22px 0 4px; }
+h2 { font-size: 17px; margin: 22px 0 10px; }
+.sub { color: var(--dim); font-size: 13px; margin: 0 0 14px; }
+.page { display: none; }
+.page.on { display: block; }
+.box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+textarea { width: 100%; min-height: 96px; resize: vertical; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 16px; outline: none; }
+textarea:focus, input:focus { border-color: var(--a2); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 11px; padding: 12px 16px; background: #ffffff14; font-weight: 600; cursor: pointer; }
+.btn:active { transform: scale(.97); }
+.btn.main { background: var(--a1); color: #fff; }
+.btn.grad { background: var(--grad); color: #fff; }
+.btn.wide { width: 100%; padding: 15px; font-size: 17px; }
+.btn.sm { padding: 8px 12px; font-size: 13px; border-radius: 9px; }
+.btn[disabled] { opacity: .45; }
+.btn svg { width: 18px; height: 18px; fill: currentColor; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row.wrapit { flex-wrap: wrap; }
+.grow { flex: 1; }
+.check { display: flex; align-items: center; gap: 10px; margin: 12px 2px; font-size: 14px; color: var(--dim); }
+.check input { width: 20px; height: 20px; accent-color: var(--a1); }
+/* çözme kartı */
+#job { margin-top: 16px; display: none; }
+#job.on { display: block; }
+.jhead { display: flex; gap: 12px; align-items: center; }
+.jthumb { width: 104px; aspect-ratio: 16/9; border-radius: 9px; background: var(--card2) center/cover; flex: none; }
+.jtitle { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.jurl { color: var(--dim2); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.steps { list-style: none; margin: 14px 0 0; padding: 0; }
+.steps li { display: flex; gap: 10px; padding: 7px 0; color: var(--dim2); align-items: flex-start; }
+.steps li .ic { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.steps li.act { color: var(--text); }
+.steps li.act .ic { border-color: var(--a1); border-top-color: transparent; animation: spin 1s linear infinite; }
+.steps li.done { color: var(--text); }
+.steps li.done .ic { background: var(--ok); border-color: var(--ok); color: #0e0e13; }
+.steps li.err .ic { background: var(--bad); border-color: var(--bad); color: #0e0e13; }
+.steps small { display: block; color: var(--dim); font-size: 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#testv { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 10px; margin-top: 10px; display: none; }
+#testv.on { display: block; }
+.note { font-size: 13px; color: var(--dim); margin-top: 10px; }
+.note.bad { color: var(--bad); }
+.note.ok { color: var(--ok); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.plist { max-height: 360px; overflow: auto; margin-top: 10px; }
+.plist button { display: block; width: 100%; text-align: left; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+/* kumanda */
+.np { display: flex; gap: 12px; align-items: center; }
+.np .jthumb { width: 120px; }
+.seek { width: 100%; margin: 16px 0 2px; accent-color: var(--a1); height: 28px; }
+.times { display: flex; justify-content: space-between; color: var(--dim); font-size: 12px; }
+.pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
+.pad .btn { padding: 14px 0; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 500; }
+.pad .btn svg { width: 24px; height: 24px; }
+.pad .btn.play { background: var(--a1); color: #fff; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.chip { border: 1px solid var(--line); background: var(--bg2); border-radius: 20px; padding: 6px 13px; font-size: 13px; }
+.chip.on { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
+.empty { text-align: center; color: var(--dim); padding: 30px 10px; }
+.empty b { display: block; color: var(--text); font-size: 16px; margin-bottom: 4px; }
+/* listeler */
+.item { display: flex; gap: 12px; align-items: center; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+.item .jthumb { width: 96px; position: relative; overflow: hidden; }
+.item .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #0008; }
+.item .bar i { display: block; height: 100%; background: var(--grad); }
+.item .t { flex: 1; min-width: 0; }
+.item .t b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .t span { color: var(--dim); font-size: 12px; }
+.ib { width: 38px; height: 38px; border-radius: 10px; border: 0; background: #ffffff12; display: grid; place-items: center; flex: none; }
+.ib svg { width: 18px; height: 18px; fill: currentColor; }
+.ib.play { background: var(--a1); color: #fff; }
+.q { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; margin-bottom: 8px; }
+.q input { background: var(--bg2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; min-width: 0; outline: none; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--grad); color: #fff; font-weight: 700; letter-spacing: .5px; }
+/* alt menü */
+nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: rgba(22,22,30,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav .wrap { display: grid; grid-template-columns: repeat(6, 1fr); padding: 0 4px; }
+nav button { background: none; border: 0; padding: 9px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; white-space: nowrap; color: var(--dim2); }
+nav button svg { width: 23px; height: 23px; fill: currentColor; }
+nav button.on { color: var(--text); }
+nav button.on svg { fill: var(--a1); }
+/* telefon tarayıcısı */
+.brbar { display: flex; gap: 6px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; background: var(--bg2); border-bottom: 1px solid var(--line); }
+.brbar input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: 9px 14px; font-size: 15px; outline: none; }
+.fitem { display: flex; gap: 10px; align-items: center; padding: 11px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); margin-bottom: 8px; }
+.fitem .t { flex: 1; min-width: 0; }
+.fitem .t b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fitem .t span { font-size: 12px; color: var(--dim); }
+.ext { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: var(--grad); color: #fff; }
+.ext.ad { background: #ffffff22; }
+.steps2 { padding-left: 20px; margin: 6px 0 10px; } .steps2 li { margin-bottom: 10px; font-size: 14px; } .steps2 small { color: var(--dim); }
+.hint { font-size: 13px; color: var(--dim); background: var(--bg2); border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 150px; border: 2px dashed var(--line); border-radius: 14px; background: var(--bg2); color: var(--dim); text-align: center; padding: 18px; cursor: pointer; }
+.pick svg { width: 40px; height: 40px; fill: var(--a1); }
+.pick b { color: var(--text); font-size: 16px; }
+#upfile { position: absolute; width: 1px; height: 1px; opacity: 0; }
+#upprev { display: none; margin-top: 12px; }
+#upprev img, #upprev video { display: block; width: 100%; max-height: 260px; object-fit: contain; background: #000; border-radius: 12px; }
+.upmeta { display: flex; justify-content: space-between; gap: 10px; margin: 10px 2px 0; font-size: 13px; color: var(--dim); }
+.upmeta b { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upbar { height: 8px; border-radius: 6px; background: var(--bg2); overflow: hidden; margin-top: 12px; display: none; }
+.upbar i { display: block; height: 100%; width: 0; background: var(--grad); transition: width .3s; }
+/* TV tarayıcısını yöneten dokunmatik yüzey */
+#pad { position: fixed; inset: 0; z-index: 35; background: var(--bg); display: none; flex-direction: column; }
+#pad.on { display: flex; }
+#padinfo { padding: 8px 14px 0; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#touch { flex: 1; margin: 10px 12px; border-radius: 18px; border: 1px solid var(--line); touch-action: none; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(circle at 30% 20%, #b04cd922, transparent 55%), radial-gradient(circle at 80% 80%, #5b6cff22, transparent 50%), var(--bg2);
+  display: flex; align-items: center; justify-content: center; text-align: center; color: var(--dim2); font-size: 14px; padding: 20px; position: relative; }
+#touch.act { border-color: var(--a2); }
+#touch b { color: var(--dim); display: block; font-size: 16px; margin-bottom: 6px; }
+.padrow { display: flex; gap: 8px; padding: 0 12px 10px; }
+.padrow .btn { flex: 1; padding: 12px 6px; font-size: 14px; }
+.padrow input { flex: 1; min-width: 0; background: var(--bg2); border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; outline: none; }
+#padfab { margin: 0 12px calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 14px; padding: 14px; font-weight: 700; font-size: 15px; color: #fff; background: #ffffff14; }
+#padfab.has { background: var(--grad); }
+#padclose { margin: 10px 12px 0; padding: 9px; color: var(--bad); border: 1px solid #ff9b9b55; background: #ff9b9b14; font-size: 14px; }
+#padsheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 70%; overflow: auto; background: var(--card); border-radius: 18px 18px 0 0; border-top: 1px solid var(--line); padding: 14px 14px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s; }
+#padsheet.on { transform: none; }
+#toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: #fff; color: #111; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; opacity: 0; transition: .25s; pointer-events: none; z-index: 9; max-width: 90%; text-align: center; }
+#toast.on { opacity: 1; transform: translateX(-50%); }
+#help { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow: auto; display: none; padding: calc(10px + env(safe-area-inset-top)) 0 calc(30px + env(safe-area-inset-bottom)); }
+#help.on { display: block; }
+#help h3 { font-size: 16px; margin: 18px 0 6px; }
+#help p, #help li { font-size: 14px; color: var(--dim); margin: 4px 0; }
+#help ol, #help ul { padding-left: 20px; margin: 4px 0; }
+.welcome { margin: 16px 0 4px; border-color: var(--a2); }
+.welcome h3 { margin: 0 0 6px; font-size: 17px; }
+.welcome ol { padding-left: 20px; margin: 6px 0 10px; font-size: 14px; }
+.welcome li { margin-bottom: 4px; }
+.welcome small { display: block; color: var(--dim2); font-size: 12px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 20.5V14l9-2-9-2V3.5L22 12z"/></symbol>
+  <symbol id="i-remote" viewBox="0 0 24 24"><path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm4 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-2.5 9a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm5 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm-5 3.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm5 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21.3 10.6 20C5.4 15.4 2 12.3 2 8.5A5.4 5.4 0 0 1 7.5 3c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 16.5 3 5.4 5.4 0 0 1 22 8.5c0 3.8-3.4 6.9-8.6 11.5z"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2.1 5l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2.1V8z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6zm9-12v12l8.5-6z"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3a15.7 15.7 0 0 0-1.3-3.6A8 8 0 0 1 18.9 8zM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.4 1.1-2.8 1.9-4zM4.3 14a8 8 0 0 1 0-4h3.4a16 16 0 0 0 0 4zm.8 2h3a15.7 15.7 0 0 0 1.3 3.6A8 8 0 0 1 5.1 16zm3-8h-3a8 8 0 0 1 4.3-3.6C8.8 5.6 8.4 6.8 8.1 8zM12 20c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.4-1.1 2.8-1.9 4zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4zm.3 5.6c.6-1.1 1-2.3 1.3-3.6h3a8 8 0 0 1-4.3 3.6zm1.7-5.6a16 16 0 0 0 0-4h3.4a8 8 0 0 1 0 4z"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18z"/></symbol>
+</svg>
+
+<header><div class="wrap">
+  <img src="/simge.png" alt=""><b>Video Yakala</b>
+  <div class="tv"><span id="tvtxt">TV'ye bağlanıyor…</span><span class="dot" id="tvdot"></span></div>
+  <button class="ib" id="helpbtn" title="Yardım" style="font-weight:700;font-size:17px">?</button>
+</div></header>
+
+<main class="wrap">
+  <!-- ================= GÖNDER ================= -->
+  <section class="page on" id="p-gonder">
+    <h1>TV'ye video gönder</h1>
+    <div class="box welcome" id="welcome" style="display:none"></div>
+    <p class="sub">Videonun linkini yapıştırıp Gönder'e basın. Video önce bu telefonda denenir, sonra TV'de kendiliğinden başlar.</p>
+    <textarea id="url" placeholder="https://…  (videonun veya sayfanın linki)" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div style="height:12px"></div>
+    <button class="btn grad wide" id="send"><svg><use href="#i-send"/></svg>TV'ye gönder</button>
+    <button class="btn wide" id="browse" style="margin-top:10px"><svg><use href="#i-globe"/></svg>TV tarayıcısını telefondan yönet</button>
+    <p class="note" style="text-align:center">Beklemek istemezseniz: linki yapıştırıp bu düğmeye basın. Sayfa hemen TV tarayıcısında açılır, videoyu bu telefonla başlatırsınız.</p>
+    <div class="box" id="job">
+      <div class="jhead">
+        <div class="jthumb" id="jthumb"></div>
+        <div style="min-width:0;flex:1"><div class="jtitle" id="jtitle">Video aranıyor…</div><div class="jurl" id="jurl"></div></div>
+      </div>
+      <ul class="steps">
+        <li id="s1"><span class="ic">1</span><div>TV videoyu buluyor<small id="s1t"></small></div></li>
+        <li id="s2"><span class="ic">2</span><div>Telefonda deneniyor<small id="s2t"></small></div></li>
+        <li id="s3"><span class="ic">3</span><div>TV'de başlıyor<small id="s3t"></small></div></li>
+      </ul>
+      <video id="testv" muted playsinline preload="auto"></video>
+      <div class="note" id="jnote"></div>
+      <div class="plist" id="plist"></div>
+      <div class="actions" id="jact"></div>
+    </div>
+  </section>
+
+  <!-- ================= TELEFONDAN ================= -->
+  <section class="page" id="p-telefon">
+    <h1>Telefondan oynat</h1>
+    <p class="sub">Telefonunuzdaki bir videoyu veya fotoğrafı seçin; TV'ye aktarılır ve TV'de açılır.</p>
+    <label class="pick" for="upfile" id="uppick">
+      <svg><use href="#i-photo"/></svg>
+      <b>Video veya fotoğraf seç</b>
+      <span>Fotoğraflar arşivinden ya da Dosyalar'dan</span>
+    </label>
+    <input type="file" id="upfile" accept="video/*,image/*">
+    <div class="box" id="upprev">
+      <div id="upview"></div>
+      <div class="upmeta"><b id="upname"></b><span id="upsize"></span></div>
+      <div class="upbar" id="upbar"><i id="upfill"></i></div>
+      <div class="note" id="upnote"></div>
+      <div class="actions">
+        <button class="btn grad grow" id="upgo"><svg><use href="#i-tv"/></svg>TV'de aç</button>
+        <button class="btn" id="upcancel">Vazgeç</button>
+      </div>
+    </div>
+    <div class="hint">Aktarım bitene kadar bu sayfada kalın ve telefonun ekranını kapatmayın. Büyük videolar Wi-Fi hızına göre birkaç dakika sürebilir. TV'de en son gönderilen 5 dosya saklanır; geçmişe ve favorilere eklenmez.</div>
+  </section>
+
+  <!-- ================= KUMANDA ================= -->
+  <section class="page" id="p-kumanda">
+    <h1>Kumanda</h1>
+    <div id="np-empty" class="box empty"><b>TV'de şu an video oynamıyor</b><span id="np-screen"></span>
+      <div class="actions" style="justify-content:center"><button class="btn sm main" id="np-br" style="display:none" onclick="openPad()">🌐 TV tarayıcısına dön</button><button class="btn sm" onclick="tab('gonder')">Video gönder</button><button class="btn sm" onclick="post('/api/tv/home',{}).then(()=>toast(T('TV ana ekrana döndü','TV is on the home screen')))">TV'de ana sayfa</button></div></div>
+    <div id="np" class="box" style="display:none">
+      <div class="np"><div class="jthumb" id="np-thumb"></div><div style="min-width:0;flex:1"><div class="jtitle" id="np-title"></div><div class="jurl" id="np-src"></div></div></div>
+      <input type="range" class="seek" id="seek" min="0" max="1000" value="0">
+      <div class="times"><span id="np-pos">0:00</span><span id="np-dur">0:00</span></div>
+      <div class="pad">
+        <button class="btn" onclick="ctl('restart')"><svg><use href="#i-restart"/></svg>Baştan</button>
+        <button class="btn" onclick="ctl('seek',-10)"><svg><use href="#i-back"/></svg>10 sn</button>
+        <button class="btn play" id="pp" onclick="ctl('toggle')"><svg><use href="#i-pause"/></svg>Duraklat</button>
+        <button class="btn" onclick="ctl('seek',10)"><svg><use href="#i-fwd"/></svg>10 sn</button>
+        <button class="btn" onclick="ctl('skip')"><svg><use href="#i-skip"/></svg>Jenerik atla</button>
+      </div>
+      <div class="chips" id="speeds"></div>
+      <div class="actions">
+        <button class="btn sm" id="npfav" onclick="ctl('fav')"><svg><use href="#i-heart"/></svg><span>Favorilere ekle</span></button>
+        <button class="btn sm" onclick="ctl('seek',-60)">−1 dk</button>
+        <button class="btn sm" onclick="ctl('seek',60)">+1 dk</button>
+        <button class="btn sm" style="margin-left:auto" onclick="ctl('stop')"><svg><use href="#i-stop"/></svg>Kapat</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FAVORİLER ================= -->
+  <section class="page" id="p-favoriler">
+    <h1>Favorilerim</h1>
+    <p class="sub">▶ ile TV'de oynatın, ✕ ile listeden kaldırın.</p>
+    <div id="favs"></div>
+  </section>
+
+  <!-- ================= GEÇMİŞ ================= -->
+  <section class="page" id="p-gecmis">
+    <h1>İzleme geçmişi</h1>
+    <p class="sub">Kaldığınız yerden devam eder.</p>
+    <div id="hist"></div>
+    <button class="btn sm" id="hclear" style="margin-top:8px" onclick="clearHist()">Geçmişi temizle</button>
+  </section>
+
+  <!-- ================= HIZLI ERİŞİM ================= -->
+  <section class="page" id="p-hizli">
+    <h1>Hızlı erişim</h1>
+    <p class="sub">Sık kullandığınız siteler (TV ana ekranında da görünür). 🌐 siteyi TV tarayıcısında açar, buradan yönetirsiniz.</p>
+    <div id="quick"></div>
+    <div class="actions">
+      <button class="btn sm" onclick="addQuick()">+ Site ekle</button>
+      <button class="btn sm main" onclick="saveQuick()">Kaydet</button>
+      <button class="btn sm" style="margin-left:auto" onclick="resetQuick()">Varsayılana döndür</button>
+    </div>
+  </section>
+</main>
+
+<nav><div class="wrap">
+  <button data-t="gonder" class="on"><svg><use href="#i-send"/></svg>Gönder</button>
+  <button data-t="telefon"><svg><use href="#i-photo"/></svg>Telefondan</button>
+  <button data-t="kumanda"><svg><use href="#i-remote"/></svg>Kumanda</button>
+  <button data-t="favoriler"><svg><use href="#i-heart"/></svg>Favoriler</button>
+  <button data-t="gecmis"><svg><use href="#i-hist"/></svg>Geçmiş</button>
+  <button data-t="hizli"><svg><use href="#i-grid"/></svg>Hızlı erişim</button>
+</div></nav>
+<div id="toast"></div>
+<div id="help"><div class="wrap" id="helpbody"></div></div>
+
+<div id="pad">
+  <div class="brbar">
+    <button class="ib" id="padx" title="Gizle"><svg><use href="#i-x"/></svg></button>
+    <button class="ib" id="padreload" title="Yenile" style="font-size:19px">⟳</button>
+    <input id="padurl" placeholder="Adres veya arama" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <button class="btn sm main" id="padgo">Git</button>
+  </div>
+  <button class="btn" id="padclose">✕ TV'deki tarayıcıyı kapat</button>
+  <div class="padrow" style="padding-top:10px;padding-bottom:0">
+    <input id="padtext" placeholder="TV'de seçili kutuya yaz…" autocapitalize="off" autocomplete="off">
+    <button class="btn main" id="padtype" style="flex:0 0 auto;padding:12px 14px">Yaz</button>
+    <button class="btn" id="padenter" style="flex:0 0 auto;padding:12px 14px">↵</button>
+  </div>
+  <div id="padinfo">TV tarayıcısına bağlanılıyor…</div>
+  <div id="touch"><div><b>Dokunmatik yüzey</b>Parmağınızı kaydırın: TV'deki imleç hareket eder<br>Dokunun: tıklar · İki parmakla kaydırın: sayfa kayar</div></div>
+  <div class="padrow">
+    <button class="btn" id="padup">▲ Yukarı</button>
+    <button class="btn" id="paddown">▼ Aşağı</button>
+    <button class="btn" id="padback">◀ Geri</button>
+  </div>
+  <button id="padfab">Videoyu TV'de başlatın, burada belirir</button>
+  <div id="padsheet">
+    <div class="row" style="margin-bottom:8px"><b class="grow">TV tarayıcısında yakalanan videolar</b><button class="btn sm" id="padsheetx">Kapat</button></div>
+    <div id="padlist"></div>
+  </div>
+</div>
+
+<script src="/hls.min.js"></script>
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var S = { favorites: [], history: [], quick: [], now: null };
+var cur = 'gonder';
+var TR = /^tr/i.test(navigator.language || '');
+function T(tr, en) { return TR ? tr : en; }
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
+function fmt(ms) { if (!(ms > 0)) return '0:00'; var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(function () { e.classList.remove('on'); }, 2400); }
+function svg(id) { return '<svg><use href="#' + id + '"/></svg>'; }
+
+function setTv(ok, txt) { $('tvdot').className = 'dot ' + (ok ? 'on' : 'off'); $('tvtxt').textContent = txt; }
+function get(u) {
+  return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (j) { setTv(true, T('TV bağlı', 'TV connected')); return j; }, function (e) { setTv(false, T('TV bağlı değil', 'TV not connected')); throw e; });
+}
+function post(u, body) {
+  return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+    .then(function (r) { return r.json(); }).then(function (j) { setTv(true, T('TV bağlı', 'TV connected')); return j; }, function (e) { setTv(false, T('TV bağlı değil', 'TV not connected')); throw e; });
+}
+
+// ---------------------------------------------------------------- sekmeler
+function tab(t) {
+  cur = t;
+  document.querySelectorAll('.page').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + t); });
+  document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
+  if (t === 'favoriler' || t === 'gecmis' || t === 'hizli') loadState();
+  if (t === 'kumanda') pollNow();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { tab(b.dataset.t); }; });
+
+// ---------------------------------------------------------------- telefondan dosya
+var upFile = null, upXhr = null, upUrl = null;
+function mb(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : n >= 1048576 ? (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function upNote(t, cls) { var e = $('upnote'); e.textContent = t || ''; e.className = 'note' + (cls ? ' ' + cls : ''); }
+function upReset() {
+  if (upXhr) { upXhr.abort(); upXhr = null; }
+  if (upUrl) { URL.revokeObjectURL(upUrl); upUrl = null; }
+  upFile = null; $('upfile').value = ''; $('upview').innerHTML = '';
+  $('upprev').style.display = 'none'; $('uppick').style.display = '';
+}
+$('upfile').onchange = function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  upReset(); upFile = f;
+  var img = /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name);
+  upUrl = URL.createObjectURL(f);
+  $('upview').innerHTML = img ? '<img alt="">' : '<video muted playsinline preload="metadata"></video>';
+  var el = $('upview').firstChild; el.src = upUrl;
+  $('upname').textContent = (img ? '🖼️ ' : '🎬 ') + f.name; $('upsize').textContent = mb(f.size);
+  $('upbar').style.display = 'none'; $('upfill').style.width = '0';
+  $('upgo').disabled = false; $('upgo').lastChild.textContent = T("TV'de aç", 'Open on TV'); $('upcancel').textContent = T('Vazgeç', 'Cancel');
+  upNote('');
+  $('uppick').style.display = 'none'; $('upprev').style.display = 'block';
+};
+$('upcancel').onclick = function () { if (upXhr) toast(T('Aktarım durduruldu', 'Transfer stopped')); upReset(); };
+$('upgo').onclick = function () {
+  var f = upFile; if (!f || upXhr) return;
+  var x = new XMLHttpRequest(), t0 = Date.now();
+  upXhr = x;
+  $('upgo').disabled = true; $('upcancel').textContent = T('Durdur', 'Stop');
+  $('upbar').style.display = 'block';
+  upNote(T("TV'ye aktarılıyor…", 'Sending to TV…'));
+  x.open('POST', '/api/upload');
+  x.setRequestHeader('Content-Type', 'application/octet-stream');
+  x.setRequestHeader('X-Video-Yakala', '1');
+  x.setRequestHeader('X-Dosya-Adi', encodeURIComponent(f.name || 'Telefondan'));
+  x.setRequestHeader('X-Dosya-Turu', f.type || '');
+  x.upload.onprogress = function (e) {
+    if (!e.lengthComputable) return;
+    var p = e.loaded / e.total, s = (Date.now() - t0) / 1000, v = e.loaded / Math.max(s, 0.5);
+    $('upfill').style.width = (p * 100).toFixed(1) + '%';
+    var left = v > 0 ? Math.round((e.total - e.loaded) / v) : 0;
+    upNote(T("TV'ye aktarılıyor… %", 'Sending to TV… ') + Math.floor(p * 100) + T('', '%') + ' · ' + mb(v) + T('/sn', '/s') + (left > 3 ? ' · ' + T('yaklaşık ', 'about ') + (left >= 60 ? Math.round(left / 60) + T(' dk', ' min') : left + T(' sn', ' s')) + T(' kaldı', ' left') : ''));
+  };
+  x.onload = function () {
+    upXhr = null;
+    var j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+    if (x.status === 200 && j.ok) {
+      setTv(true, T('TV bağlı', 'TV connected'));
+      $('upfill').style.width = '100%';
+      upNote(j.kind === 'photo' ? T("✓ Fotoğraf TV'de açıldı. Kapatmak için kumandada Geri'ye basın.", '✓ The photo is on the TV. Press Back on the remote to close it.') : T("✓ Video TV'de başladı.", '✓ The video started on the TV.'), 'ok');
+      $('upgo').disabled = false; $('upgo').lastChild.textContent = T('Tekrar gönder', 'Send again'); $('upcancel').textContent = T('Başka dosya seç', 'Choose another file');
+      if (j.kind === 'video') setTimeout(function () { if (cur === 'telefon') tab('kumanda'); }, 1200);
+    } else {
+      upNote(j.message || (T('Aktarılamadı', 'Transfer failed') + ' (HTTP ' + x.status + ')'), 'bad');
+      $('upgo').disabled = false; $('upcancel').textContent = T('Vazgeç', 'Cancel');
+    }
+  };
+  x.onerror = function () {
+    upXhr = null; setTv(false, T('TV bağlı değil', 'TV not connected'));
+    upNote(T("Aktarım kesildi. TV açık mı, telefon aynı Wi-Fi'de mi? Telefonun ekranı kapandıysa yeniden deneyin.", 'The transfer stopped. Is the TV on and the phone on the same Wi-Fi? If the phone screen turned off, try again.'), 'bad');
+    $('upgo').disabled = false; $('upcancel').textContent = T('Vazgeç', 'Cancel');
+  };
+  x.send(f);
+};
+
+// ---------------------------------------------------------------- gönderme
+var run = 0, hls = null;
+$('send').onclick = function () {
+  var t = $('url').value.trim(), m = t.match(/https?:\/\/\S+/);
+  if (!m) { toast(T('Önce videonun linkini yapıştırın (http:// veya https:// ile başlar)', 'Paste the video link first (it starts with http:// or https://)')); $('url').focus(); return; }
+  sendLink(m[0]);
+};
+
+function step(n, cls, txt) {
+  var li = $('s' + n); li.className = cls || '';
+  li.querySelector('.ic').textContent = cls === 'done' ? '✓' : cls === 'err' ? '!' : cls === 'act' ? '' : n;
+  if (txt != null) $('s' + n + 't').textContent = txt;
+}
+function note(t, cls) { var e = $('jnote'); e.textContent = t || ''; e.className = 'note' + (cls ? ' ' + cls : ''); }
+function actions(list) {
+  var a = $('jact'); a.innerHTML = '';
+  (list || []).forEach(function (x) { var b = document.createElement('button'); b.className = 'btn sm' + (x.main ? ' main' : ''); b.textContent = x.t; b.onclick = x.f; a.appendChild(b); });
+}
+function stopTest() {
+  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  var v = $('testv'); v.pause(); v.removeAttribute('src'); v.load(); v.classList.remove('on');
+}
+
+var curJob = null;
+function initCard(url, title) {
+  stopTest(); tab('gonder');
+  $('job').classList.add('on'); $('plist').innerHTML = '';
+  $('jtitle').textContent = title || T('Video aranıyor…', 'Looking for the video…'); $('jurl').textContent = url; $('jthumb').style.backgroundImage = '';
+  step(1, 'act', T('Başlatılıyor…', 'Starting…')); step(2, '', ''); step(3, '', ''); note(''); actions([{ t: T('İptal', 'Cancel'), f: cancelSend }]);
+  $('job').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+/** Yazılan metni adrese çevirir: link ise kendisi, alan adıysa https:// eklenir, değilse aranır. */
+function toUrl(t) {
+  t = (t || '').trim();
+  var m = t.match(/https?:\/\/\S+/); if (m) return m[0];
+  if (!t) return 'https://duckduckgo.com/';
+  if (!/\s/.test(t) && /\.[a-z]{2,}/i.test(t)) return 'https://' + t;
+  return 'https://duckduckgo.com/?q=' + encodeURIComponent(t);
+}
+// Linki çözmeyi beklemeden doğrudan TV tarayıcısında aç (kutu boşsa tarayıcı boş açılır)
+$('browse').onclick = function () {
+  var t = $('url').value.trim();
+  if (run && $('job').classList.contains('on')) { run++; stopTest(); $('job').classList.remove('on'); }
+  openPad(t ? toUrl(t) : null);
+};
+function findOnPhone(url) { return { t: T('TV tarayıcısında aç ve telefondan yönet', 'Open in TV browser and control it here'), main: true, f: function () { openPad(url); } }; }
+
+function sendLink(url) {
+  var my = ++run; initCard(url);
+  post('/api/resolve', { url: url }).then(function (r) {
+    if (!r.ok) throw new Error(r.message || T('Gönderilemedi', 'Could not send'));
+    return waitJob(r.id, my);
+  }).then(function (job) { return afterJob(job, my, url); }).catch(function (e) {
+    if (my !== run) return;
+    step(1, 'err', ''); note(T('TV\'ye ulaşılamadı. TV\'de Video Yakala açık mı, telefon aynı Wi-Fi\'de mi?', 'Could not reach the TV. Is Video Yakala open on the TV and the phone on the same Wi-Fi?') + ' (' + e.message + ')', 'bad');
+    actions([{ t: T('Tekrar dene', 'Try again'), main: true, f: function () { sendLink(url); } }]);
+  });
+}
+function afterJob(job, my, url) {
+  if (!job || my !== run) return;
+  curJob = job;
+  if (job.title) $('jtitle').textContent = job.title;
+  if (job.thumb) $('jthumb').style.backgroundImage = 'url("' + job.thumb.replace(/"/g, '%22') + '")';
+  if (job.kind === 'playlist') return showPlaylist(job);
+  if (job.kind === 'failed' || !job.candidates.length) {
+    step(1, 'err', T('Kendiliğinden bulunamadı', 'Not found automatically'));
+    note(T('Bu sitede video kendiliğinden bulunamadı. Aşağıdaki düğmeyle siteyi TV\'de açın, bu telefonu fare gibi kullanarak videoyu başlatın; video yakalanınca TV\'de izlersiniz.', 'The video on this site could not be found automatically. Use the button below to open the site on the TV and start the video using this phone as a touchpad; once it is caught you can watch it on the TV.'), 'bad');
+    actions([findOnPhone(job.pageUrl || url)]);
+    return;
+  }
+  step(1, 'done', job.candidates.length + T(' kaynak bulundu', ' source(s) found'));
+  return testAll(job, my);
+}
+
+function cancelSend() { run++; stopTest(); step(1, '', ''); step(2, '', ''); step(3, '', ''); note(T('İptal edildi.', 'Canceled.')); actions([]); }
+
+function waitJob(id, my) {
+  return get('/api/job?id=' + id).then(function (j) {
+    if (my !== run) return null;
+    if (j.state === 'missing') throw new Error(T('TV işi bulamadı', 'TV lost the job'));
+    if (j.state === 'running') { step(1, 'act', j.stage); return sleep(700).then(function () { return waitJob(id, my); }); }
+    return j;
+  });
+}
+
+function showPlaylist(job) {
+  step(1, 'done', T('Oynatma listesi: ', 'Playlist: ') + job.entries.length + ' video'); note(T('Hangi videoyu izlemek istiyorsunuz?', 'Which video do you want to watch?'));
+  var p = $('plist'); p.innerHTML = '';
+  job.entries.forEach(function (e, i) {
+    var b = document.createElement('button'); b.textContent = (i + 1) + '. ' + e.title;
+    b.onclick = function () { sendLink(e.url); }; p.appendChild(b);
+  });
+  actions([]);
+}
+
+async function testAll(job, my) {
+  // Telefonda gerçekten oynayan ilk kaynak gönderilir; hiçbiri oynamazsa bağlantısı çalışan ilk kaynak
+  var tried = [], partial = null;
+  for (var k = 0; k < job.candidates.length; k++) {
+    var c = job.candidates[k];
+    step(2, 'act', (job.candidates.length > 1 ? (k + 1) + '/' + job.candidates.length + ' · ' : '') + c.label);
+    var r = await testCand(job, c, my);
+    if (my !== run) return;
+    if (r.ok && r.full) { step(2, 'done', c.label + ' · ' + r.why); return playOn(job, c.i, my); }
+    if (r.ok) { if (!partial) partial = { c: c, r: r }; }
+    else tried.push(c.label + ': ' + r.why);
+  }
+  if (partial) { step(2, 'done', partial.c.label + ' · ' + partial.r.why); return playOn(job, partial.c.i, my); }
+  step(2, 'err', T('Bu telefonda oynamadı', 'Did not play on this phone'));
+  note(T('Video bu telefonda açılmadı. TV yine de açabilir; olmazsa siteyi TV tarayıcısında açın.', 'The video did not open on this phone. The TV may still play it; if not, open the site in the TV browser.'), 'bad');
+  var acts = [];
+  acts.push(findOnPhone(job.pageUrl || job.url));
+  acts.push({ t: T('TV\'ye yine de gönder', 'Send to TV anyway'), f: function () { playOn(job, 0, run); } });
+  actions(acts);
+}
+
+function testCand(job, c, my) {
+  return get('/api/probe?j=' + job.id + '&o=' + c.i).then(function (pr) {
+    if (my !== run) return { ok: false, why: 'iptal' };
+    if (!pr.ok) return { ok: false, why: pr.message };
+    if (c.kind === 'dash') return { ok: true, why: T('Çalışıyor', 'Works') };
+    return playTest(c, my);
+  }, function (e) { return { ok: false, why: e.message }; });
+}
+
+function playTest(c, my) {
+  return new Promise(function (resolve) {
+    var v = $('testv'), done = false, start = -1;
+    function finish(r) { if (done) return; done = true; clearTimeout(to); v.ontimeupdate = v.onerror = null; stopTest(); resolve(r); }
+    stopTest(); v.classList.add('on');
+    var to = setTimeout(function () {
+      // Süre doldu: veri geldiyse bağlantı sağlam say (TV'nin oynatıcısı çoğu biçimi telefondan iyi açar)
+      if (v.readyState >= 2 || (v.buffered && v.buffered.length)) finish({ ok: true, why: T('Çalışıyor', 'Works') });
+      else finish({ ok: false, why: T('Açılmadı', 'Did not load') });
+    }, 25000);
+    v.ontimeupdate = function () {
+      if (my !== run) return finish({ ok: false, why: 'iptal' });
+      if (start < 0 && v.currentTime > 0) start = v.currentTime;
+      if (start >= 0 && v.currentTime - start >= 1.2) { grabFrame(v); finish({ ok: true, full: true, why: T('Telefonda oynadı ✓', 'Played on phone ✓') }); }
+    };
+    v.onerror = function () {
+      var code = v.error ? v.error.code : 0;
+      if (code === 3 || code === 4) finish({ ok: true, why: T('Çalışıyor', 'Works') });
+      else finish({ ok: false, why: T('Bağlanamadı', 'Could not connect') });
+    };
+    if (c.kind === 'hls' && !v.canPlayType('application/vnd.apple.mpegurl') && window.Hls && Hls.isSupported()) {
+      hls = new Hls({ maxBufferLength: 8, enableWorker: true });
+      hls.on(Hls.Events.ERROR, function (ev, d) {
+        if (!d.fatal) return;
+        if (d.type === Hls.ErrorTypes.MEDIA_ERROR) finish({ ok: true, why: T('Çalışıyor', 'Works') });
+        else finish({ ok: false, why: T('Açılmadı', 'Did not load') });
+      });
+      hls.loadSource(c.src); hls.attachMedia(v);
+    } else {
+      v.src = c.src;
+    }
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  });
+}
+
+/** Küçük resmi olmayan videoya telefonda oynayan kareden kapak (TV'ye gönderilir). */
+function grabFrame(v) {
+  try {
+    if (!curJob || curJob.thumb || !v.videoWidth) return;
+    var c = document.createElement('canvas'); c.width = 384; c.height = Math.round(384 * v.videoHeight / v.videoWidth) || 216;
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    var data = c.toDataURL('image/jpeg', 0.75);
+    post('/api/thumb', { url: curJob.pageUrl || curJob.url, data: data }).catch(function () {});
+    $('jthumb').style.backgroundImage = 'url("' + data + '")';
+  } catch (e) {}
+}
+
+function playOn(job, o, my) {
+  step(3, 'act', T('TV\'ye gönderiliyor…', 'Sending to TV…'));
+  return post('/api/play', { j: job.id, o: o, resume: true }).then(function (r) {
+    if (my !== run) return;
+    if (!r.ok) { step(3, 'err', r.message); return; }
+    var res = job.resume ? ' · ' + T(fmt(job.resume.pos) + ' noktasından devam', 'resuming at ' + fmt(job.resume.pos)) : '';
+    step(3, 'done', (r.foreground ? T('TV\'de başladı', 'Started on the TV') : T('Hazır — TV\'de Video Yakala\'yı açın, video kendiliğinden başlar', 'Ready — open Video Yakala on the TV and it starts by itself')) + res);
+    note(T('Kumanda sekmesinden yönetebilirsiniz.', 'You can control it from the Remote tab.'), 'ok');
+    actions([
+      { t: T('Kumandaya geç', 'Go to remote'), main: true, f: function () { tab('kumanda'); } },
+      { t: job.fav ? T('♥ Favoride', '♥ In favorites') : T('♡ Favorilere ekle', '♡ Add to favorites'), f: function () { favToggle(job.pageUrl, job.title, job.thumb).then(function (on) { job.fav = on; this.textContent = on ? T('♥ Favoride', '♥ In favorites') : T('♡ Favorilere ekle', '♡ Add to favorites'); }.bind(this)); } }
+    ]);
+    $('url').value = '';
+    setTimeout(function () { if (my === run && cur === 'gonder') tab('kumanda'); }, 2500);
+  }, function (e) { step(3, 'err', e.message); });
+}
+
+// ---------------------------------------------------------------- kumanda
+var pollT = null, seeking = false;
+var SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
+function pollNow() {
+  clearTimeout(pollT);
+  if (cur !== 'kumanda' || document.hidden) return;
+  get('/api/state?lite=1').then(showNow, function () {}).then(function () { pollT = setTimeout(pollNow, 1000); });
+}
+function showNow(s) {
+  var n = s.now; S.now = n;
+  $('np-empty').style.display = n ? 'none' : ''; $('np').style.display = n ? '' : 'none';
+  $('np-screen').textContent = s.foreground ? '' : T('TV\'de Video Yakala arka planda veya kapalı.', 'Video Yakala is in the background or closed on the TV.');
+  if (!n && cur === 'kumanda') get('/api/pad/state').then(function (p) { $('np-br').style.display = p.open ? '' : 'none'; }).catch(function () {});
+  if (!n) return;
+  $('np-title').textContent = n.title + (n.error ? ' — ' + n.error : ''); $('np-src').textContent = [n.source, n.quality, n.live ? T('CANLI', 'LIVE') : ''].filter(Boolean).join(' · ');
+  $('np-thumb').style.backgroundImage = n.thumb ? 'url("' + n.thumb.replace(/"/g, '%22') + '")' : '';
+  if (!seeking) $('seek').value = n.dur > 0 ? Math.round(n.pos / n.dur * 1000) : 0;
+  $('np-pos').textContent = fmt(n.pos); $('np-dur').textContent = n.live && !n.dur ? T('CANLI', 'LIVE') : fmt(n.dur);
+  $('pp').innerHTML = n.playing ? svg('i-pause') + T('Duraklat', 'Pause') : svg('i-play') + T('Oynat', 'Play');
+  $('npfav').querySelector('span').textContent = n.fav ? T('Favoride', 'In favorites') : T('Favorilere ekle', 'Add to favorites');
+  $('npfav').style.color = n.fav ? 'var(--a1)' : '';
+  $('speeds').innerHTML = SPEEDS.map(function (x) { return '<button class="chip' + (Math.abs(n.speed - x) < .01 ? ' on' : '') + '" onclick="ctl(\'speed\',' + x + ')">' + (x === 1 ? T('Normal', 'Normal') : x + 'x') + '</button>'; }).join('');
+}
+function ctl(cmd, v) {
+  if (navigator.vibrate) navigator.vibrate(15);
+  post('/api/control', { cmd: cmd, v: v || 0 }).then(function (r) {
+    if (!r.ok) toast(T('TV\'de oynayan video yok', 'Nothing is playing on the TV'));
+    if (cmd === 'stop') {
+      S.now = null;
+      // Video TV tarayıcısından açıldıysa tarayıcı arkada açık kalır: dokunmatik yüzeye geri dön
+      get('/api/pad/state').then(function (p) { if (p.open) { openPad(); toast(T('Video kapandı, TV tarayıcısına dönüldü', 'Video closed, back to the TV browser')); } }).catch(function () {});
+    }
+    showNow({ now: r.now, foreground: true });
+  });
+}
+$('seek').addEventListener('input', function () { seeking = true; if (S.now) $('np-pos').textContent = fmt(this.value / 1000 * S.now.dur); });
+$('seek').addEventListener('change', function () { seeking = false; if (S.now && S.now.dur) ctl('seekTo', this.value / 1000 * S.now.dur / 1000); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden && cur === 'kumanda') pollNow(); });
+
+// ---------------------------------------------------------------- listeler
+function loadState() {
+  return get('/api/state').then(function (s) { S.favorites = s.favorites; S.history = s.history; S.quick = s.quick; S.now = s.now; renderLists(); });
+}
+function favToggle(url, title, thumb) {
+  return post('/api/fav', { url: url, title: title || '', thumb: thumb || '' }).then(function (r) { toast(r.fav ? T('Favorilere eklendi', 'Added to favorites') : T('Favorilerden çıkarıldı', 'Removed from favorites')); return r.fav; });
+}
+function itemHtml(x, sub, prog, i, kind) {
+  return '<div class="item"><div class="jthumb" style="' + (x.thumb ? 'background-image:url(&quot;' + esc(x.thumb) + '&quot;)' : '') + '">' +
+    (prog > 0 ? '<div class="bar"><i style="width:' + Math.round(prog * 100) + '%"></i></div>' : '') + '</div>' +
+    '<div class="t"><b>' + esc(x.title || host(x.url)) + '</b><span>' + esc(sub) + '</span></div>' +
+    '<button class="ib play" data-k="' + kind + '" data-i="' + i + '" data-a="play">' + svg('i-play') + '</button>' +
+    '<button class="ib" data-k="' + kind + '" data-i="' + i + '" data-a="del">' + svg('i-x') + '</button></div>';
+}
+function renderLists() {
+  var f = S.favorites || [], h = S.history || [];
+  $('favs').innerHTML = f.length ? f.map(function (x, i) { return itemHtml(x, host(x.url), 0, i, 'f'); }).join('') :
+    '<div class="box empty"><b>' + T('Henüz favori yok', 'No favorites yet') + '</b>' + T('TV\'de oynatırken ♥ düğmesine basın veya gönderdikten sonra "Favorilere ekle"yi seçin.', 'Press ♥ while playing on the TV, or "Add to favorites" after sending.') + '</div>';
+  $('hist').innerHTML = h.length ? h.map(function (x, i) {
+    var sub = x.resumable ? fmt(x.pos) + ' / ' + fmt(x.dur) + ' · ' + host(x.url) : host(x.url);
+    return itemHtml(x, sub, x.dur > 0 ? x.pos / x.dur : 0, i, 'h');
+  }).join('') : '<div class="box empty"><b>' + T('Geçmiş boş', 'History is empty') + '</b>' + T('İzlediğiniz videolar burada görünür.', 'Videos you watch appear here.') + '</div>';
+  $('hclear').style.display = h.length ? '' : 'none';
+  renderQuick();
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.ib[data-k]'); if (!b) return;
+  var list = b.dataset.k === 'f' ? S.favorites : S.history, x = list[+b.dataset.i]; if (!x) return;
+  if (b.dataset.a === 'play') {
+    if (x.saved) { post('/api/open', { url: x.url }).then(function (r) { toast(r.foreground ? T('TV\'de başladı', 'Started on the TV') : T('Hazır — TV\'de uygulamayı açın', 'Ready — open the app on the TV')); setTimeout(function () { tab('kumanda'); }, 800); }); return; }
+    $('url').value = x.url; sendLink(x.url); return;
+  }
+  if (b.dataset.k === 'f') post('/api/fav/remove', { url: x.url }).then(function () { toast(T('Favorilerden çıkarıldı', 'Removed from favorites')); loadState(); });
+  else post('/api/history/remove', { url: x.url }).then(function () { toast(T('Geçmişten kaldırıldı', 'Removed from history')); loadState(); });
+});
+function clearHist() { if (confirm(T('Tüm izleme geçmişi silinsin mi? (Kaldığınız yerler de silinir)', 'Delete the whole watch history? (Saved positions are deleted too)'))) post('/api/history/clear', {}).then(loadState); }
+
+// ---------------------------------------------------------------- hızlı erişim
+var Q = [];
+function renderQuick() {
+  Q = (S.quick || []).map(function (q) { return { name: q.name, url: q.url }; });
+  drawQuick();
+}
+function drawQuick() {
+  $('quick').innerHTML = Q.map(function (q, i) {
+    return '<div class="q"><input value="' + esc(q.name) + '" placeholder="' + T('Ad', 'Name') + '" oninput="Q[' + i + '].name=this.value">' +
+      '<input value="' + esc(q.url) + '" placeholder="https://…" inputmode="url" autocapitalize="off" oninput="Q[' + i + '].url=this.value">' +
+      '<div class="row"><button class="ib" title="' + T('TV tarayıcısında aç', 'Open in TV browser') + '" onclick="openPad(Q[' + i + '].url)">' + svg('i-globe') + '</button>' +
+      '<button class="ib" title="' + T('Yukarı', 'Up') + '" onclick="moveQuick(' + i + ')">' + svg('i-up') + '</button>' +
+      '<button class="ib" title="' + T('Sil', 'Delete') + '" onclick="Q.splice(' + i + ',1);drawQuick()">' + svg('i-x') + '</button></div></div>';
+  }).join('') || '<div class="box empty"><b>' + T('Liste boş', 'The list is empty') + '</b>' + T('"+ Site ekle" ile ekleyin.', 'Add one with "+ Add site".') + '</div>';
+}
+function addQuick() { Q.push({ name: '', url: '' }); drawQuick(); var ins = $('quick').querySelectorAll('input'); if (ins.length) ins[ins.length - 2].focus(); }
+function moveQuick(i) { if (i > 0) { var t = Q[i]; Q[i] = Q[i - 1]; Q[i - 1] = t; drawQuick(); } }
+function saveQuick() { post('/api/quick', { list: Q }).then(function (r) { S.quick = r.quick; renderQuick(); toast(T('Kaydedildi, TV ana ekranı güncellendi', 'Saved, the TV home screen is updated')); }); }
+function resetQuick() { if (confirm(T('Hızlı erişim varsayılan sitelere döndürülsün mü?', 'Reset quick access to the default sites?'))) post('/api/quick/reset', {}).then(function (r) { S.quick = r.quick; renderQuick(); toast(T('Varsayılana döndü', 'Reset to default')); }); }
+
+// ---------------------------------------------------------------- TV tarayıcısını telefondan yönetme
+var PAD = { poll: null, n: -1, items: [], acc: { x: 0, y: 0 }, sc: 0, t: null, ptrs: {}, two: false };
+function openPad(url) {
+  $('pad').classList.add('on'); $('padsheet').classList.remove('on'); PAD.n = -1;
+  get('/api/pad/state').then(function (s) {
+    if (url) return post('/api/pad', { cmd: 'open', url: url });
+    if (!s.open) return post('/api/pad', { cmd: 'open', url: 'https://duckduckgo.com/' });
+  }).then(function () { padPoll(); });
+  clearInterval(PAD.poll); PAD.poll = setInterval(padPoll, 1200);
+}
+function closePad() { $('pad').classList.remove('on'); clearInterval(PAD.poll); }
+function pad(cmd, extra) { var b = extra || {}; b.cmd = cmd; return post('/api/pad', b).catch(function () {}); }
+function padPoll() {
+  if (!$('pad').classList.contains('on')) return;
+  get('/api/pad/state').then(function (s) {
+    if (!s.open) { $('padinfo').textContent = s.foreground ? T('TV\'de tarayıcı kapalı — bir adres yazıp Git\'e basın', 'The TV browser is closed — type an address and press Go') : T('TV\'de Video Yakala açık değil', 'Video Yakala is not open on the TV'); return; }
+    $('padinfo').textContent = (s.playing ? T('▶ TV\'de video oynuyor · ', '▶ Video playing on TV · ') : '') + (s.title || '') + (s.progress > 0 && s.progress < 100 ? T(' · yükleniyor %', ' · loading ') + s.progress + T('', '%') : '');
+    if (document.activeElement !== $('padurl')) $('padurl').value = s.url || '';
+    PAD.items = s.found || [];
+    if (PAD.items.length !== PAD.n) {
+      if (PAD.n >= 0 && PAD.items.length > PAD.n && PAD.items.some(function (x) { return !x.ad; })) { if (navigator.vibrate) navigator.vibrate([30, 40, 30]); toast(T('🎬 Video yakalandı', '🎬 Video caught')); }
+      PAD.n = PAD.items.length; padRender();
+    }
+  }).catch(function () { $('padinfo').textContent = T('TV\'ye ulaşılamıyor', 'Cannot reach the TV'); });
+}
+function padRender() {
+  var real = PAD.items.filter(function (x) { return !x.ad; });
+  $('padfab').classList.toggle('has', real.length > 0);
+  $('padfab').textContent = real.length ? '🎬 ' + real.length + T(' video bulundu — TV\'de izle', ' video(s) found — watch on TV') : T('Videoyu TV\'de başlatın, burada belirir', 'Start the video on the TV; it will appear here');
+  $('padlist').innerHTML = PAD.items.length ? PAD.items.map(function (x) {
+    return '<div class="fitem"><span class="ext' + (x.ad ? ' ad' : '') + '">' + esc(x.ext.toUpperCase()) + '</span>' +
+      '<div class="t"><b>' + esc(x.name || x.host) + '</b><span>' + esc(x.host) + (x.ad ? T(' · reklam/fragman olabilir', ' · might be an ad/trailer') : '') + '</span></div>' +
+      '<button class="btn sm main" onclick="padWatch(' + x.i + ')">' + T('TV\'de izle', 'Watch on TV') + '</button></div>';
+  }).join('') : '<div class="empty">' + T('Henüz video yok. Sayfadaki oynatıcının ▶ düğmesine dokunun; reklam varsa bitmesini bekleyin.', 'No video yet. Tap the ▶ button of the player on the page; if an ad plays, wait for it to end.') + '</div>';
+}
+function padWatch(i) {
+  pad('watch', { i: i }).then(function () { toast(T('TV\'de başlıyor…', 'Starting on the TV…')); $('padsheet').classList.remove('on'); setTimeout(function () { closePad(); tab('kumanda'); }, 1200); });
+}
+$('padfab').onclick = function () {
+  var real = PAD.items.filter(function (x) { return !x.ad; });
+  if (real.length === 1 && PAD.items.length === 1) return padWatch(real[0].i);
+  $('padsheet').classList.toggle('on');
+};
+$('padsheetx').onclick = function () { $('padsheet').classList.remove('on'); };
+$('padx').onclick = closePad;
+$('padback').onclick = function () { pad('back'); };
+$('padreload').onclick = function () { pad('reload'); };
+$('padclose').onclick = function () { pad('close').then(function () { closePad(); toast(T('TV tarayıcısı kapatıldı', 'TV browser closed')); }); };
+$('padup').onclick = function () { pad('scroll', { v: 5 }); };
+$('paddown').onclick = function () { pad('scroll', { v: -5 }); };
+$('padenter').onclick = function () { pad('enter'); };
+$('padgo').onclick = function () { var u = toUrl($('padurl').value); $('padurl').blur(); pad('go', { url: u }).then(function (r) { if (r && !r.ok) pad('open', { url: u }); }); };
+$('padurl').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('padgo').click(); });
+$('padtype').onclick = function () {
+  var t = $('padtext').value; if (!t) return;
+  pad('type', { text: t }).then(function (r) {
+    if (r && r.ok) { $('padtext').value = ''; toast(r.result === 'tus' ? T('Gönderildi (TV\'de yazı kutusu seçili olmalı)', 'Sent (a text box must be selected on the TV)') : T('Yazıldı', 'Typed')); }
+    else toast(T('Önce TV\'de yazı kutusuna dokunun (imleçle tıklayın)', 'First tap the text box on the TV (click it with the pointer)'));
+  });
+};
+$('padtext').addEventListener('keydown', function (e) { if (e.key === 'Enter') { $('padtype').click(); setTimeout(function () { pad('enter'); }, 300); } });
+// Dokunmatik yüzey: tek parmak imleç, dokunma tıklama, iki parmak kaydırma
+(function () {
+  var el = $('touch'), start = 0, moved = 0;
+  function flush() {
+    PAD.t = null;
+    if (PAD.acc.x || PAD.acc.y) { pad('move', { dx: Math.round(PAD.acc.x), dy: Math.round(PAD.acc.y) }); PAD.acc.x = PAD.acc.y = 0; }
+    if (Math.abs(PAD.sc) >= 1) { var v = Math.round(PAD.sc); pad('scroll', { v: v }); PAD.sc -= v; }
+  }
+  function later() { if (!PAD.t) PAD.t = setTimeout(flush, 35); }
+  el.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); el.setPointerCapture && el.setPointerCapture(e.pointerId);
+    PAD.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var n = Object.keys(PAD.ptrs).length;
+    if (n === 1) { start = Date.now(); moved = 0; PAD.two = false; } else PAD.two = true;
+    el.classList.add('act');
+  });
+  el.addEventListener('pointermove', function (e) {
+    var p = PAD.ptrs[e.pointerId]; if (!p) return;
+    var dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (PAD.two) { PAD.sc += dy / 22; later(); return; }
+    var sp = Math.sqrt(dx * dx + dy * dy), k = 2.2 + Math.min(sp / 6, 3.5); // hızlı hareket: imleç daha çok gider
+    PAD.acc.x += dx * k; PAD.acc.y += dy * k; later();
+  });
+  function up(e) {
+    if (!PAD.ptrs[e.pointerId]) return;
+    delete PAD.ptrs[e.pointerId];
+    if (Object.keys(PAD.ptrs).length) return;
+    el.classList.remove('act');
+    if (!PAD.two && moved < 12 && Date.now() - start < 350) { flush(); pad('tap'); if (navigator.vibrate) navigator.vibrate(10); }
+    PAD.two = false;
+  }
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+})();
+
+// ---------------------------------------------------------------- dil (Türkçe / İngilizce)
+var EN = {
+  "TV'ye bağlanıyor…": 'Connecting to TV…', 'Yardım': 'Help',
+  "TV'ye video gönder": 'Send a video to the TV',
+  "Videonun linkini yapıştırıp Gönder'e basın. Video önce bu telefonda denenir, sonra TV'de kendiliğinden başlar.": 'Paste the video link and press Send. It is tested on this phone first, then starts on the TV by itself.',
+  'https://…  (videonun veya sayfanın linki)': 'https://…  (link of the video or its page)',
+  "TV'ye gönder": 'Send to TV', 'TV tarayıcısını telefondan yönet': 'Control the TV browser from phone',
+  "Beklemek istemezseniz: linki yapıştırıp bu düğmeye basın. Sayfa hemen TV tarayıcısında açılır, videoyu bu telefonla başlatırsınız.": "Don't want to wait? Paste the link and press this button. The page opens right away in the TV browser and you start the video with this phone.",
+  'Video aranıyor…': 'Looking for the video…', 'TV videoyu buluyor': 'TV is finding the video',
+  'Telefonda deneniyor': 'Testing on this phone', "TV'de başlıyor": 'Starting on the TV',
+  'Telefondan oynat': 'Play from your phone',
+  "Telefonunuzdaki bir videoyu veya fotoğrafı seçin; TV'ye aktarılır ve TV'de açılır.": 'Pick a video or photo on your phone; it is copied to the TV and opens there.',
+  'Video veya fotoğraf seç': 'Choose a video or photo', "Fotoğraflar arşivinden ya da Dosyalar'dan": 'From your photo library or Files',
+  "TV'de aç": 'Open on TV', 'Vazgeç': 'Cancel',
+  "Aktarım bitene kadar bu sayfada kalın ve telefonun ekranını kapatmayın. Büyük videolar Wi-Fi hızına göre birkaç dakika sürebilir. TV'de en son gönderilen 5 dosya saklanır; geçmişe ve favorilere eklenmez.": 'Stay on this page and keep the phone screen on until the transfer ends. Large videos can take a few minutes depending on Wi-Fi speed. The TV keeps the last 5 files; they are not added to history or favorites.',
+  'Kumanda': 'Remote', "TV'de şu an video oynamıyor": 'Nothing is playing on the TV', 'Video gönder': 'Send a video',
+  "TV'de ana sayfa": 'TV home screen', 'Baştan': 'Restart', '10 sn': '10 s', 'Duraklat': 'Pause', 'Jenerik atla': 'Skip intro',
+  'Favorilere ekle': 'Add to favorites', '−1 dk': '−1 min', '+1 dk': '+1 min', 'Kapat': 'Close',
+  'Favorilerim': 'My favorites', "▶ ile TV'de oynatın, ✕ ile listeden kaldırın.": 'Tap ▶ to play on the TV, ✕ to remove from the list.',
+  'İzleme geçmişi': 'Watch history', 'Kaldığınız yerden devam eder.': 'Continues where you left off.', 'Geçmişi temizle': 'Clear history',
+  'Hızlı erişim': 'Quick access',
+  'Sık kullandığınız siteler (TV ana ekranında da görünür). 🌐 siteyi TV tarayıcısında açar, buradan yönetirsiniz.': 'Sites you use often (also shown on the TV home screen). 🌐 opens the site in the TV browser so you can control it from here.',
+  '+ Site ekle': '+ Add site', 'Kaydet': 'Save', 'Varsayılana döndür': 'Reset to default',
+  'Gönder': 'Send', 'Telefondan': 'From phone', 'Favoriler': 'Favorites', 'Geçmiş': 'History',
+  'Geri': 'Back', 'Adres veya arama': 'Address or search', 'Git': 'Go',
+  'TV tarayıcısına bağlanılıyor…': 'Connecting to the TV browser…', 'Dokunmatik yüzey': 'Touchpad',
+  "Parmağınızı kaydırın: TV'deki imleç hareket eder": 'Slide your finger: the pointer on the TV moves',
+  'Dokunun: tıklar · İki parmakla kaydırın: sayfa kayar': 'Tap: click · Two-finger swipe: scroll the page',
+  '▲ Yukarı': '▲ Up', '▼ Aşağı': '▼ Down', '◀ Geri': '◀ Back', 'Yenile': 'Reload', "TV'de kapat": 'Close on TV',
+  "TV'de seçili kutuya yaz…": 'Type into the selected box on TV…', "✕ TV'deki tarayıcıyı kapat": '✕ Close the TV browser',
+  '🌐 TV tarayıcısına dön': '🌐 Back to the TV browser', 'Gizle': 'Hide', 'Yaz': 'Type',
+  "Videoyu TV'de başlatın, burada belirir": 'Start the video on the TV; it will appear here',
+  'TV tarayıcısında yakalanan videolar': 'Videos caught in the TV browser'
+};
+function translatePage() {
+  if (TR) return;
+  document.documentElement.lang = 'en';
+  var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n, k;
+  while ((n = w.nextNode())) {
+    if (n.parentNode.closest('script,style')) continue;
+    k = n.nodeValue.replace(/\s+/g, ' ').trim();
+    if (k && EN[k]) n.nodeValue = n.nodeValue.replace(n.nodeValue.trim(), EN[k]);
+  }
+  document.querySelectorAll('[placeholder],[title]').forEach(function (e) {
+    ['placeholder', 'title'].forEach(function (a) { var v = e.getAttribute(a); if (v && EN[v]) e.setAttribute(a, EN[v]); });
+  });
+}
+translatePage();
+
+// ---------------------------------------------------------------- ilk ziyaret ve yardım
+function showWelcome() {
+  var w = $('welcome');
+  w.innerHTML = '<h3>' + T('👋 Hoş geldiniz! Nasıl kullanılır?', '👋 Welcome! How it works') + '</h3><ol>' +
+    '<li>' + T('İzlemek istediğiniz videonun sayfasında <b>Paylaş › Kopyala</b> deyin.', 'On the video\'s page tap <b>Share › Copy</b>.') + '</li>' +
+    '<li>' + T('Linki aşağıdaki kutuya yapıştırıp <b>TV\'ye gönder</b>\'e basın.', 'Paste it into the box below and press <b>Send to TV</b>.') + '</li>' +
+    '<li>' + T('Video TV\'de başlar, bu telefon kumanda olur.', 'The video starts on the TV and this phone becomes the remote.') + '</li></ol>' +
+    '<small>' + T('İpucu: Safari\'de Paylaş › <b>Ana Ekrana Ekle</b> ile bu sayfayı uygulama gibi açabilirsiniz. Yalnızca izleme hakkınız olan içerikleri açın.', 'Tip: use Share › <b>Add to Home Screen</b> to open this page like an app. Only open content you have the right to watch.') + '</small>' +
+    '<div class="row"><button class="btn sm main" id="wok">' + T('Anladım', 'Got it') + '</button><button class="btn sm" id="wmore">' + T('Daha fazla yardım', 'More help') + '</button></div>';
+  w.style.display = 'block';
+  function close() { localStorage.setItem('vy-hos', '1'); w.style.display = 'none'; }
+  $('wok').onclick = close;
+  $('wmore').onclick = function () { close(); openHelp(); };
+}
+if (!localStorage.getItem('vy-hos')) showWelcome();
+
+function openHelp() {
+  var h = function (t) { return '<h3>' + t + '</h3>'; }, p = function (t) { return '<p>' + t + '</p>'; };
+  var li = function (a) { return '<ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
+  $('helpbody').innerHTML =
+    '<div class="row" style="margin-bottom:4px"><h1 class="grow" style="margin:10px 0">' + T('Yardım', 'Help') + '</h1><button class="btn sm" id="helpx">' + T('Kapat', 'Close') + '</button></div>' +
+    h(T('Video gönderme', 'Sending a video')) +
+    li([T('Videonun sayfasında Paylaş › Kopyala deyin, <b>Gönder</b> sekmesindeki kutuya yapıştırın ve <b>TV\'ye gönder</b>\'e basın.', 'On the video\'s page tap Share › Copy, paste it into the box on the <b>Send</b> tab and press <b>Send to TV</b>.'),
+        T('TV videoyu bulur, bu telefon kısa bir deneme yapar ve video TV\'de başlar.', 'The TV finds the video, this phone tries it briefly and the video starts on the TV.'),
+        T('Oynatma listesi gönderirseniz hangi videoyu izleyeceğinizi seçersiniz.', 'If you send a playlist you pick which video to watch.')]) +
+    h(T('Video bulunamazsa', 'If the video is not found')) +
+    li([T('<b>TV tarayıcısını telefondan yönet</b>\'e basın: site TV\'de açılır, bu telefon fare gibi çalışır.', 'Press <b>Control the TV browser from phone</b>: the site opens on the TV and this phone works like a touchpad.'),
+        T('Parmağınızı kaydırın (imleç gider), dokunun (tıklar), iki parmakla kaydırın (sayfa kayar).', 'Slide your finger (pointer moves), tap (click), swipe with two fingers (scroll).'),
+        T('Videonun ▶ düğmesine tıklayın. Video yakalanınca altta <b>🎬 video bulundu — TV\'de izle</b> çıkar.', 'Click the video\'s ▶ button. When it is caught, <b>🎬 video found — watch on TV</b> appears at the bottom.'),
+        T('Reklam açılırsa bitmesini bekleyin; açılır pencereler kendiliğinden engellenir.', 'If an ad plays, wait for it to end; pop-ups are blocked automatically.')]) +
+    h(T('Telefondaki video ve fotoğraflar', 'Videos and photos from your phone')) +
+    li([T('<b>Telefondan</b> sekmesinde dosyayı seçin ve <b>TV\'de aç</b>\'a basın.', 'On the <b>From phone</b> tab pick a file and press <b>Open on TV</b>.'),
+        T('Aktarım bitene kadar bu sayfada kalın, ekranı kapatmayın.', 'Stay on this page and keep the screen on until the transfer ends.')]) +
+    h(T('Kumanda', 'Remote')) +
+    p(T('Oynayan videoyu duraklatın, sarın, jeneriği atlayın, hızı değiştirin veya favorilere ekleyin. Kaldığınız yer kendiliğinden saklanır.', 'Pause, seek, skip the intro, change speed or add the playing video to favorites. Your position is saved automatically.')) +
+    h(T('TV\'ye bağlanamıyorsa', 'If the phone cannot reach the TV')) +
+    li([T('Telefon ve TV aynı Wi-Fi ağında olmalı (mobil veri kapalı veya misafir ağı değil).', 'Phone and TV must be on the same Wi-Fi (not mobile data or a guest network).'),
+        T('TV\'de Video Yakala\'yı açın. Modem yeniden başladıysa TV\'nin adresi değişmiş olabilir: TV ana ekranındaki kodu yeniden okutun.', 'Open Video Yakala on the TV. If the router restarted, the TV\'s address may have changed: scan the code on the TV home screen again.')]) +
+    h(T('Önemli', 'Important')) +
+    p(T('Video Yakala hiçbir video barındırmaz ve hiçbir siteyle bağlantılı değildir. Yalnızca izleme hakkınız olan içerikleri açın. Verileriniz yalnızca TV\'nizde saklanır.', 'Video Yakala hosts no videos and is not affiliated with any website. Only open content you have the right to watch. Your data stays on your TV.'));
+  $('help').classList.add('on'); $('help').scrollTop = 0;
+  $('helpx').onclick = function () { $('help').classList.remove('on'); };
+}
+$('helpbtn').onclick = openHelp;
+
+// ---------------------------------------------------------------- büyütmeyi önleme
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+
+// ---------------------------------------------------------------- açılış
+get('/api/state?lite=1').then(function (s) { if (s.now) { S.now = s.now; } }).catch(function () {});
+// Paylaş menüsünden veya adres çubuğundan ?u=... ile gelen link
+(function () { var u = new URLSearchParams(location.search).get('u') || new URLSearchParams(location.search).get('text'); var m = u && u.match(/https?:\/\/\S+/); if (m) { $('url').value = m[0]; history.replaceState(null, '', '/'); sendLink(m[0]); } })();
+</script>
+</body>
+</html>
