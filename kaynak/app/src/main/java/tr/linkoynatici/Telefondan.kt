@@ -1,5 +1,9 @@
 package tr.linkoynatici
 
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMuxer
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -23,6 +27,7 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import java.io.File
 import java.io.InputStream
+import java.nio.ByteBuffer
 
 /**
  * Telefondan gönderilen video ve fotoğraflar. Dosyalar TV'de geçici olarak saklanır
@@ -76,6 +81,53 @@ object PhoneFiles {
         }
         if (done < length) { tmp.delete(); return null }
         return if (tmp.renameTo(target)) target else null
+    }
+
+    /**
+     * Tarayıcının kaydettiği (küçültülmüş) MP4'lerde toplam süre ve sarma bilgisi eksiktir. Görüntüyü yeniden
+     * kodlamadan düzgün bir MP4'e kopyalar. Olmazsa gelen dosya olduğu gibi kullanılır.
+     */
+    fun tidy(f: File): File {
+        val tmp = File(f.path + ".yarim")
+        val ok = runCatching {
+            val ex = MediaExtractor()
+            val mux = MediaMuxer(tmp.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            var last = 0L
+            try {
+                ex.setDataSource(f.path)
+                val map = HashMap<Int, Int>()
+                var size = 2 * 1024 * 1024
+                for (i in 0 until ex.trackCount) {
+                    val fm = ex.getTrackFormat(i)
+                    val mime = fm.getString(MediaFormat.KEY_MIME).orEmpty()
+                    if (!mime.startsWith("video/") && !mime.startsWith("audio/")) continue
+                    if (fm.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) size = maxOf(size, fm.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE))
+                    map[i] = mux.addTrack(fm)
+                    ex.selectTrack(i)
+                }
+                mux.start()
+                val buf = ByteBuffer.allocateDirect(size)
+                val info = MediaCodec.BufferInfo()
+                while (true) {
+                    val n = ex.readSampleData(buf, 0)
+                    if (n < 0) break
+                    val key = ex.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0
+                    info.set(0, n, ex.sampleTime, if (key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
+                    mux.writeSampleData(map.getValue(ex.sampleTrackIndex), buf, info)
+                    last = maxOf(last, ex.sampleTime)
+                    ex.advance()
+                }
+                mux.stop()
+            } finally {
+                runCatching { mux.release() }
+                ex.release()
+            }
+            // Eksik kopyalandıysa (boyut belirgin küçükse) kullanma
+            last > 0 && tmp.length() > f.length() * 8 / 10
+        }.getOrDefault(false)
+        if (ok && tmp.renameTo(f)) return f
+        tmp.delete()
+        return f
     }
 
     /** Oynatıcıya verilecek video. */

@@ -374,11 +374,13 @@ function tab(t) {
 document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { tab(b.dataset.t); }; });
 
 // ---------------------------------------------------------------- telefondan dosya
-var upFile = null, upXhr = null, upUrl = null;
+var upFile = null, upXhr = null, upUrl = null, upConv = null, upSmall = null, tvMax = null;
 function mb(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : n >= 1048576 ? (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
 function upNote(t, cls) { var e = $('upnote'); e.textContent = t || ''; e.className = 'note' + (cls ? ' ' + cls : ''); }
 function upReset() {
   if (upXhr) { upXhr.abort(); upXhr = null; }
+  if (upConv) { upConv.stop(); upConv = null; }
+  upSmall = null;
   if (upUrl) { URL.revokeObjectURL(upUrl); upUrl = null; }
   upFile = null; $('upfile').value = ''; $('upview').innerHTML = '';
   $('upprev').style.display = 'none'; $('uppick').style.display = '';
@@ -396,10 +398,120 @@ $('upfile').onchange = function () {
   $('upgo').disabled = false; $('upgo').lastChild.textContent = T("TV'de aç", 'Open on TV'); $('upcancel').textContent = T('Vazgeç', 'Cancel');
   upNote('');
   $('uppick').style.display = 'none'; $('upprev').style.display = 'block';
+  if (!img) {
+    el.onloadedmetadata = function () { upCheck(f, el); };
+    if (!tvMax) get('/api/state?lite=1').then(function (s) { tvMax = s.maxVideo || null; upCheck(f, el); }).catch(function () {});
+  }
 };
-$('upcancel').onclick = function () { if (upXhr) toast(T('Aktarım durduruldu', 'Transfer stopped')); upReset(); };
+/** Video TV'nin oynatabileceğinden büyük mü? (ör. 4K video, 1080p cihaz) */
+function upTooBig(el) {
+  if (!tvMax || !el || !el.videoWidth) return false;
+  var a = Math.max(el.videoWidth, el.videoHeight), b = Math.min(el.videoWidth, el.videoHeight);
+  return a > Math.max(tvMax.w, tvMax.h) || b > Math.min(tvMax.w, tvMax.h);
+}
+function upCheck(f, el) {
+  if (upFile !== f || upXhr || upConv || upSmall || !upTooBig(el)) return;
+  var d = isFinite(el.duration) ? Math.round(el.duration || 0) : 0, t = d >= 60 ? Math.floor(d / 60) + T(' dk ', ' min ') + (d % 60) + T(' sn', ' s') : d + T(' sn', ' s');
+  $('upgo').lastChild.textContent = T("Küçült ve TV'de aç", 'Shrink and open on TV');
+  upNote(T('Bu video ' + el.videoWidth + '×' + el.videoHeight + "; TV cihazınız en fazla 1080p oynatabiliyor. Göndermeden önce telefonda küçültülecek. Bu, videonun süresi kadar sürer" + (d ? ' (' + t + ')' : '') + '.',
+    'This video is ' + el.videoWidth + '×' + el.videoHeight + '; your TV device plays up to 1080p. It will be made smaller on the phone first, which takes as long as the video itself' + (d ? ' (' + t + ')' : '') + '.'));
+}
+/**
+ * Videoyu telefonda oynatıp 1080p olarak yeniden kaydeder (tuval + MediaRecorder).
+ * Sayfa http olduğu için WebCodecs kullanılamaz; bu yüzden işlem video süresi kadar sürer.
+ * Dokunma olayının içinden çağrılmalı: iPhone sesli oynatmaya ancak öyle izin verir.
+ */
+function shrinkVideo(el, box, onProgress, onDone, onFail) {
+  var types = ['video/mp4;codecs=avc1.4d0028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+  var AC = window.AudioContext || window.webkitAudioContext, cv = document.createElement('canvas');
+  var type = window.MediaRecorder && cv.captureStream ? types.filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] : null;
+  if (!type || !AC) { onFail(); return null; }
+  // Dikey videolar da 1080 satıra sığdırılır: TV ekranında zaten daha fazlası görünmez
+  var k = Math.min(1920 / el.videoWidth, 1080 / el.videoHeight, 1);
+  cv.width = Math.round(el.videoWidth * k / 2) * 2; cv.height = Math.round(el.videoHeight * k / 2) * 2;
+  var g = cv.getContext('2d', { alpha: false }), ac = new AC(), rec = null, parts = [], over = false, stall = null, paint = null, drawn = 0, last = -1, still = 0;
+  function finish(ok) {
+    if (over) return; over = true;
+    clearInterval(stall); clearInterval(paint);
+    el.onended = el.onerror = null; try { el.pause(); } catch (e) {}
+    try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {}
+    setTimeout(function () { try { ac.close(); } catch (e) {} }, 500);
+    if (ok === false) onFail();
+  }
+  function copy() { g.drawImage(el, 0, 0, cv.width, cv.height); drawn = Date.now(); }
+  function draw() {
+    if (over) return;
+    copy();
+    if (el.requestVideoFrameCallback) el.requestVideoFrameCallback(draw); else requestAnimationFrame(draw);
+  }
+  try {
+    var dest = ac.createMediaStreamDestination();
+    ac.createMediaElementSource(el).connect(dest); // ses hoparlöre değil kayda gider
+    ac.resume();
+    el.pause(); el.currentTime = 0; el.muted = false; el.volume = 1;
+    el.style.cssText = 'position:absolute;opacity:0;width:2px;height:2px;pointer-events:none'; // gizli ama sayfada: iPhone yoksa durdurur
+    cv.style.cssText = 'display:block;max-width:100%;max-height:46vh;margin:0 auto;border-radius:12px';
+    box.appendChild(cv);
+    var st = cv.captureStream(30);
+    dest.stream.getAudioTracks().forEach(function (t) { st.addTrack(t); });
+    rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 8000000, audioBitsPerSecond: 160000 });
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+    rec.onerror = function () { finish(false); };
+    el.onerror = function () { finish(false); };
+    el.onended = function () {
+      if (over) return;
+      rec.onstop = function () {
+        var b = new Blob(parts, { type: type.split(';')[0] });
+        if (b.size > 1000) onDone(b); else onFail();
+      };
+      finish(true);
+    };
+    var p = el.play();
+    (p || Promise.resolve()).then(function () {
+      if (over) return;
+      draw(); rec.start(1000);
+      // Tarayıcı kare bildirimlerini kısarsa (güç tasarrufu vb.) video takılmasın diye zamanlayıcı tamamlar
+      paint = setInterval(function () { if (!over && Date.now() - drawn >= 38) copy(); }, 16);
+    }).catch(function () { finish(false); });
+    stall = setInterval(function () {
+      onProgress(el.currentTime, el.duration);
+      if (el.currentTime === last) { if (++still >= 30) finish(false); else if (el.paused && !el.ended) el.play().catch(function () {}); } else still = 0;
+      last = el.currentTime;
+    }, 500);
+  } catch (e) { finish(false); return null; }
+  return { stop: function () { finish(); } };
+}
+function upShrink(f, el) {
+  $('upgo').disabled = true; $('upcancel').textContent = T('Durdur', 'Stop'); $('upbar').style.display = 'block'; $('upfill').style.width = '0';
+  upNote(T('Video küçültülüyor…', 'Making the video smaller…'));
+  var c = shrinkVideo(el, $('upview'), function (pos, dur) {
+    if (!upConv || !dur || !isFinite(dur)) return;
+    var left = Math.max(0, Math.round(dur - pos));
+    $('upfill').style.width = (pos / dur * 100).toFixed(1) + '%';
+    upNote(T('1/2 · Video küçültülüyor… %', '1/2 · Making the video smaller… ') + Math.floor(pos / dur * 100) + T('', '%') + ' · ' + (left >= 60 ? Math.round(left / 60) + T(' dk', ' min') : left + T(' sn', ' s')) + T(' kaldı. Ekranı kapatmayın.', ' left. Keep the screen on.'));
+  }, function (blob) {
+    upConv = null;
+    if (upFile !== f) return;
+    var n = (f.name || 'Telefondan').replace(/\.[^.]*$/, '') + (/webm/.test(blob.type) ? '.webm' : '.mp4');
+    upSmall = { blob: blob, name: n, type: blob.type };
+    upSend(blob, n, blob.type);
+  }, function () {
+    upConv = null;
+    if (upFile !== f) return;
+    $('upbar').style.display = 'none'; $('upgo').disabled = true; $('upcancel').textContent = T('Başka dosya seç', 'Choose another file');
+    upNote(T("Video bu telefonda küçültülemedi. TV cihazınız en fazla 1080p oynatabiliyor. iPhone'da Ayarlar › Kamera › Video Kaydı bölümünden 1080p seçerseniz yeni videolarınız doğrudan açılır.",
+      'The video could not be made smaller on this phone. Your TV device plays up to 1080p. On iPhone, choose 1080p in Settings › Camera › Record Video and new videos will play directly.'), 'bad');
+  });
+  if (c) upConv = c;
+}
+$('upcancel').onclick = function () { if (upXhr || upConv) toast(T('Aktarım durduruldu', 'Transfer stopped')); upReset(); };
 $('upgo').onclick = function () {
-  var f = upFile; if (!f || upXhr) return;
+  var f = upFile, el = $('upview').querySelector('video'); if (!f || upXhr || upConv) return;
+  if (upSmall) upSend(upSmall.blob, upSmall.name, upSmall.type);
+  else if (upTooBig(el)) upShrink(f, el);
+  else upSend(f, f.name, f.type);
+};
+function upSend(f, name, type) {
   var x = new XMLHttpRequest(), t0 = Date.now();
   upXhr = x;
   $('upgo').disabled = true; $('upcancel').textContent = T('Durdur', 'Stop');
@@ -408,8 +520,9 @@ $('upgo').onclick = function () {
   x.open('POST', '/api/upload');
   x.setRequestHeader('Content-Type', 'application/octet-stream');
   x.setRequestHeader('X-Video-Yakala', '1');
-  x.setRequestHeader('X-Dosya-Adi', encodeURIComponent(f.name || 'Telefondan'));
-  x.setRequestHeader('X-Dosya-Turu', f.type || '');
+  x.setRequestHeader('X-Dosya-Adi', encodeURIComponent(name || 'Telefondan'));
+  x.setRequestHeader('X-Dosya-Turu', type || '');
+  if (upSmall) x.setRequestHeader('X-Kucultuldu', '1'); // TV süre ve sarma bilgisini tamamlar
   x.upload.onprogress = function (e) {
     if (!e.lengthComputable) return;
     var p = e.loaded / e.total, s = (Date.now() - t0) / 1000, v = e.loaded / Math.max(s, 0.5);
@@ -437,7 +550,7 @@ $('upgo').onclick = function () {
     $('upgo').disabled = false; $('upcancel').textContent = T('Vazgeç', 'Cancel');
   };
   x.send(f);
-};
+}
 
 // ---------------------------------------------------------------- gönderme
 var run = 0, hls = null;

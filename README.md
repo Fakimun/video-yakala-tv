@@ -9,12 +9,22 @@
 Web sitelerindeki videoları Android TV kutunuzda reklamsız, hafif bir oynatıcıda izleyin.
 Videoyu telefonda bulun, linki gönderin; video TV'de başlar ve telefonunuz kumanda olur.
 
+### Ekran görüntüleri
+
+Telefondaki sayfa: link gönderme, kumanda, telefondan video ve dokunmatik yüzey.
+
+![Telefon sayfası](ekran-goruntuleri/telefon-sayfasi.png)
+
+| TV: ilk açılış | TV: tarayıcı | TV: yardım |
+|---|---|---|
+| ![TV: ilk açılış](ekran-goruntuleri/tv-hos-geldiniz.png) | ![TV: tarayıcı](ekran-goruntuleri/tv-tarayici.png) | ![TV: yardım](ekran-goruntuleri/tv-yardim.png) |
+
 ### Neler yapar?
 
 - **Telefondan gönder:** TV ekranındaki kodu telefon kamerasıyla okutun. Açılan sayfaya video linkini yapıştırın. Telefona uygulama kurmanız gerekmez.
 - **Birçok siteyi açar:** YouTube, Vimeo, Dailymotion, Internet Archive ve [yt-dlp'nin desteklediği](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) yüzlerce site. Kalite, ses dili ve altyazı seçilebilir.
 - **TV tarayıcısı:** Linkle açılmayan sitelerde sayfa TV'de açılır. Telefonunuz fare gibi çalışır. Siz videoyu başlatınca uygulama yakalar ve kendi oynatıcısında açar. Açılır reklam pencereleri engellenir.
-- **Telefondaki video ve fotoğraflar:** Telefonunuzdaki dosyaları TV'de açar.
+- **Telefondaki video ve fotoğraflar:** Telefonunuzdaki dosyaları TV'de açar. TV cihazınız 4K oynatamıyorsa videoyu göndermeden önce telefonda 1080p'ye küçültür.
 - **Kaldığın yerden devam:** Favoriler, izleme geçmişi ve hızlı erişim listesi. Tüm veriler yalnızca TV'de saklanır.
 - **Zayıf kutularda akıcı:** Eski ve ucuz TV kutularında da rahat çalışacak şekilde hazırlandı.
 - Türkçe ve İngilizce.
@@ -50,12 +60,22 @@ Bir hata bulursanız veya öneriniz varsa [Issues](../../issues) sayfasından ya
 Watch videos from websites on your Android TV box in a light, ad-free player.
 Find a video on your phone and send the link; it starts on the TV and your phone becomes the remote.
 
+### Screenshots
+
+The phone page: send a link, remote control, play from phone, and touchpad. The app is shown in Turkish here; it switches to English on devices set to other languages.
+
+![Phone page](ekran-goruntuleri/telefon-sayfasi.png)
+
+| TV: first launch | TV: browser | TV: help |
+|---|---|---|
+| ![TV: first launch](ekran-goruntuleri/tv-hos-geldiniz.png) | ![TV: browser](ekran-goruntuleri/tv-tarayici.png) | ![TV: help](ekran-goruntuleri/tv-yardim.png) |
+
 ### Features
 
 - **Send from your phone:** scan the code on the TV with your phone camera and paste a video link into the page that opens. Nothing to install on the phone.
 - **Works with many sites:** YouTube, Vimeo, Dailymotion, Internet Archive and hundreds of [sites supported by yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md). You can pick the quality, audio language and subtitles.
 - **TV browser:** for sites that don't open from a link, the page opens on the TV. Your phone works as a touchpad. When you start the video, the app catches it and plays it in its own player. Pop-up ads are blocked.
-- **Your own videos and photos:** opens files from your phone on the TV.
+- **Your own videos and photos:** opens files from your phone on the TV. If your TV device can't play 4K, the video is shrunk to 1080p on the phone before sending.
 - **Resume where you left off:** favorites, watch history and a quick access list. All data stays on the TV.
 - **Smooth on low-end boxes:** built to run well on old and cheap TV boxes.
 - Turkish and English.

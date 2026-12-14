@@ -172,7 +172,8 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
                 }
                 // Saklanan akışın süresi dolmuş olabilir: sayfayı yeniden çözüp kaldığı yerden aç
                 if (!everPlayed && onRefresh != null) { onRefresh(); return }
-                error = L("Bu video oynatılamadı. Site videoyu vermiyor ya da bağlantı kesildi.", "This video could not be played. The site refused it or the connection dropped.")
+                error = decoderMessage(e, media.pageUrl.startsWith(PhoneFiles.SCHEME))
+                    ?: L("Bu video oynatılamadı. Site videoyu vermiyor ya da bağlantı kesildi.", "This video could not be played. The site refused it or the connection dropped.")
                 errorDetail = (e.cause?.message ?: e.errorCodeName).take(160)
                 NowPlaying.error = error
                 controls = true
@@ -619,4 +620,17 @@ fun buildSource(ctx: Context, opt: StreamOption, audio: AudioOption?, subs: List
     val audioFactory = sourceFactory(ctx, audioUrl, audio?.headers ?: opt.headers, audio?.chunkSize ?: opt.audioChunkSize)
     val audioSrc = audioFactory.createMediaSource(MediaItem.fromUri(audioUrl))
     return MergingMediaSource(true, video, audioSrc)
+}
+
+/** Hata, cihazın videoyu çözememesinden kaynaklanıyorsa sade açıklaması; değilse null. */
+private fun decoderMessage(e: PlaybackException, fromPhone: Boolean): String? {
+    if (e.errorCode !in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED) return null
+    val f = (e as? androidx.media3.exoplayer.ExoPlaybackException)?.rendererFormat
+    val m = VideoLimit.max
+    if (f != null && m != null && f.width > 0 && VideoLimit.exceeds(f.width, f.height)) {
+        val tip = if (fromPhone) L(" Telefon sayfasını yenileyip videoyu tekrar gönderin; göndermeden önce küçültülür.", " Reload the phone page and send it again; it will be made smaller first.")
+            else L(" Kalite menüsünden daha düşük bir kalite seçin.", " Pick a lower quality from the Quality menu.")
+        return L("Bu video bu cihaz için çok büyük (${f.width}×${f.height}; en fazla ${m.first}×${m.second}).", "This video is too large for this device (${f.width}×${f.height}; max ${m.first}×${m.second}).") + tip
+    }
+    return L("Bu cihaz bu videonun biçimini oynatamıyor.", "This device can't play this video's format.")
 }

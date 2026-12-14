@@ -270,6 +270,7 @@ class PhoneServer {
         c.soTimeout = 60_000
         val f = runCatching { PhoneFiles.receive(input, len, name) {} }.getOrNull()
         if (f == null) return fail(out, L("Aktarım yarıda kesildi.", "The transfer was interrupted."))
+        if (r.headers["x-kucultuldu"] == "1" && name.endsWith(".mp4", true)) PhoneFiles.tidy(f)
         val title = name.substringBeforeLast('.').ifBlank { name }
         val shown = app.onMain { withUi { it.showPhoneFile(f, title, image) } }
         ok(out) { put("kind", if (image) "photo" else "video"); put("foreground", shown) }
@@ -285,6 +286,7 @@ class PhoneServer {
             .put("foreground", app.foreground)
             .put("screen", ui?.top?.let { it::class.simpleName } ?: "None")
             .put("now", NowPlaying.stateJson())
+        VideoLimit.max?.let { (w, h) -> o.put("maxVideo", JSONObject().put("w", w).put("h", h)) }
         if (!lite) {
             o.put("favorites", app.store.favoritesJson()).put("history", app.store.historyJson()).put("quick", app.store.quickJson())
         }

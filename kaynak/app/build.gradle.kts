@@ -14,8 +14,8 @@ android {
         applicationId = "tr.linkoynatici"
         minSdk = 24
         targetSdk = 35
-        versionCode = 8
-        versionName = "2.4"
+        versionCode = 9
+        versionName = "2.4.1"
         ndk {
             // TV kutuları 32-bit ARM kullanıcı alanı çalıştırıyor; APK'yı küçük tutmak için sadece bu ABI
             abiFilters += listOf("armeabi-v7a")
