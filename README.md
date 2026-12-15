@@ -11,13 +11,13 @@ Videoyu telefonda bulun, linki gönderin; video TV'de başlar ve telefonunuz kum
 
 ### Ekran görüntüleri
 
-Film ve dizi kataloğu: Türkçe adlar, özetler ve bölüm adları.
+Film ve dizi kataloğu: Türkçe adlar, özetler ve bölüm adları. Görüntüler örnek bir katalogla alındı; içinde yalnızca serbest lisanslı ve telifi bitmiş filmler var (aşağıda).
 
 ![TV: ana sayfa](ekran-goruntuleri/tv-ana-sayfa.jpg)
 
-| TV: dizi sayfası | TV: bölümler | TV: arama |
+| TV: Filmler | TV: film sayfası | TV: nereden izlenir |
 |---|---|---|
-| ![TV: dizi sayfası](ekran-goruntuleri/tv-dizi-sayfasi.jpg) | ![TV: bölümler](ekran-goruntuleri/tv-bolumler.jpg) | ![TV: arama](ekran-goruntuleri/tv-arama.jpg) |
+| ![TV: Filmler](ekran-goruntuleri/tv-filmler.jpg) | ![TV: film sayfası](ekran-goruntuleri/tv-film-sayfasi.jpg) | ![TV: nereden izlenir](ekran-goruntuleri/tv-izle.jpg) |
 
 Telefondaki sayfa: link gönderme, kumanda, telefondan video ve dokunmatik yüzey.
 
@@ -80,13 +80,13 @@ Find a video on your phone and send the link; it starts on the TV and your phone
 
 ### Screenshots
 
-The movie and series catalog (shown in Turkish; titles and summaries appear in your language when a translation exists).
+The movie and series catalog (shown in Turkish; titles and summaries appear in your language when a translation exists). The screenshots use a sample catalog with only openly licensed and public domain films (see below).
 
 ![TV: home](ekran-goruntuleri/tv-ana-sayfa.jpg)
 
-| TV: series page | TV: episodes | TV: search |
+| TV: Movies | TV: movie page | TV: where to watch |
 |---|---|---|
-| ![TV: series page](ekran-goruntuleri/tv-dizi-sayfasi.jpg) | ![TV: episodes](ekran-goruntuleri/tv-bolumler.jpg) | ![TV: search](ekran-goruntuleri/tv-arama.jpg) |
+| ![TV: Movies](ekran-goruntuleri/tv-filmler.jpg) | ![TV: movie page](ekran-goruntuleri/tv-film-sayfasi.jpg) | ![TV: where to watch](ekran-goruntuleri/tv-izle.jpg) |
 
 The phone page: send a link, remote control, play from phone, and touchpad. The app is shown in Turkish here; it switches to English on devices set to other languages.
 
@@ -152,6 +152,14 @@ Found a bug or have an idea? Open an [issue](../../issues). Please include the s
 - The catalog needs a free [Trakt](https://trakt.tv/oauth/applications) Client ID. Put `trakt=<Client ID>` in `kaynak/anahtarlar.properties` (never commit it);
   without it the catalog is off and the phone page asks for one. Optional: `altyazi=<SubDL key>`.
 - Texts are bilingual. In Kotlin use `L("Türkçe", "English")`; in the phone page use `T('Türkçe', 'English')`.
+
+#### Ekran görüntülerindeki filmler / Films in the screenshots
+
+Örnek katalogdaki afiş ve görseller Wikimedia Commons'tan alındı / Posters and images from Wikimedia Commons:
+*Big Buck Bunny* (2008), *Sintel* (2010), *Tears of Steel* (2012), *Cosmos Laundromat* (2015) — © Blender Foundation, CC BY 3.0 / CC BY 4.0;
+*Spring* (2019), *Sprite Fright* (2021) — © Blender Foundation (Blender Studio), CC BY 4.0 / CC0;
+*The Kid* (1921, Charles Chaplin) ve / and *Sherlock Jr.* (1924, Buster Keaton) — kamu malı / public domain.
+Özet metinleri bu proje için yazıldı / Summaries written for this project.
 
 ## Lisans / License
 
