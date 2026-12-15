@@ -11,6 +11,14 @@ Videoyu telefonda bulun, linki gönderin; video TV'de başlar ve telefonunuz kum
 
 ### Ekran görüntüleri
 
+Film ve dizi kataloğu: Türkçe adlar, özetler ve bölüm adları.
+
+![TV: ana sayfa](ekran-goruntuleri/tv-ana-sayfa.jpg)
+
+| TV: dizi sayfası | TV: bölümler | TV: arama |
+|---|---|---|
+| ![TV: dizi sayfası](ekran-goruntuleri/tv-dizi-sayfasi.jpg) | ![TV: bölümler](ekran-goruntuleri/tv-bolumler.jpg) | ![TV: arama](ekran-goruntuleri/tv-arama.jpg) |
+
 Telefondaki sayfa: link gönderme, kumanda, telefondan video ve dokunmatik yüzey.
 
 ![Telefon sayfası](ekran-goruntuleri/telefon-sayfasi.png)
@@ -71,6 +79,14 @@ Watch videos from websites on your Android TV box in a light, ad-free player.
 Find a video on your phone and send the link; it starts on the TV and your phone becomes the remote.
 
 ### Screenshots
+
+The movie and series catalog (shown in Turkish; titles and summaries appear in your language when a translation exists).
+
+![TV: home](ekran-goruntuleri/tv-ana-sayfa.jpg)
+
+| TV: series page | TV: episodes | TV: search |
+|---|---|---|
+| ![TV: series page](ekran-goruntuleri/tv-dizi-sayfasi.jpg) | ![TV: episodes](ekran-goruntuleri/tv-bolumler.jpg) | ![TV: search](ekran-goruntuleri/tv-arama.jpg) |
 
 The phone page: send a link, remote control, play from phone, and touchpad. The app is shown in Turkish here; it switches to English on devices set to other languages.
 
