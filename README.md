@@ -13,7 +13,7 @@ Videoyu telefonda bulun, linki gönderin; video TV'de başlar ve telefonunuz kum
 
 Film ve dizi kataloğu: Türkçe adlar, özetler ve bölüm adları.
 
-![TV: ana sayfa](ekran-goruntuleri/tv-ana-sayfa.jpg)
+![TV: ana sayfa](ekran-goruntuleri/tv-katalog-ana-sayfa.jpg)
 
 | TV: dizi sayfası | TV: bölümler | TV: arama |
 |---|---|---|
@@ -82,7 +82,7 @@ Find a video on your phone and send the link; it starts on the TV and your phone
 
 The movie and series catalog (shown in Turkish; titles and summaries appear in your language when a translation exists).
 
-![TV: home](ekran-goruntuleri/tv-ana-sayfa.jpg)
+![TV: home](ekran-goruntuleri/tv-katalog-ana-sayfa.jpg)
 
 | TV: series page | TV: episodes | TV: search |
 |---|---|---|
