@@ -169,7 +169,7 @@ fun HomeScreen(state: AppState) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Arama çubuğu ve büyük kart tek odak grubu: aralarında gezerken "dışarıdan giriş" sayılmaz
-        item { Column(toTop) { TopBar(state); Hero(state, hero, phoneUrl, heroFocus) } }
+        item { Column(toTop) { TabBar(state); TopBar(state); Hero(state, hero, phoneUrl, heroFocus) } }
         if (cont.isNotEmpty()) item {
             Section(L("İzlemeye devam et", "Continue watching"), "${cont.size} video") {
                 items(cont, key = { "c" + it.url }) { h ->
@@ -256,85 +256,88 @@ private val GlowImage: androidx.compose.ui.graphics.ImageBitmap by lazy {
 private fun TopBar(state: AppState) {
     val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }
+    fun go() {
+        val t = text.trim()
+        if (t.isEmpty()) { Toast.makeText(ctx, L("Önce bir link veya aranacak kelime yazın", "Type a link or something to search first"), Toast.LENGTH_SHORT).show(); return }
+        val u = extractUrl(t)
+        if (u != null) state.resolve(u) else state.openBrowser(browserUrlFor(t))
+    }
+    Row(Modifier.fillMaxWidth().padding(start = Edge, end = Edge, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        SearchField(text, { text = it }, L("Link yazın veya arayın  (OK: klavye)", "Type a link or search  (OK: keyboard)"), Modifier.weight(1f)) { go() }
+        Spacer(Modifier.width(10.dp))
+        SoftButton(onClick = { go() }) { Text(L("Aç", "Go"), fontSize = 14.sp) }
+    }
+}
+
+/** Yazı kutusu: OK'a basılana kadar düğme gibi davranır, klavye odakla kendiliğinden açılmaz. */
+@Composable
+internal fun SearchField(text: String, onText: (String) -> Unit, hint: String, modifier: Modifier, focus: FocusRequester? = null, uri: Boolean = true, onGo: () -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     val fieldFocus = remember { FocusRequester() }
+    val boxFocus = remember { FocusRequester() }
     var fieldFocused by remember { mutableStateOf(false) }
     var okDownOnField by remember { mutableStateOf(false) }
-    // Yazı kutusu OK'a basılana kadar düğme gibi davranır; TV klavyesi odakla kendiliğinden açılmasın diye
     var editing by remember { mutableStateOf(false) }
     var boxFocused by remember { mutableStateOf(false) }
     var okDownOnBox by remember { mutableStateOf(false) }
     LaunchedEffect(editing) { if (editing) { runCatching { fieldFocus.requestFocus() }; keyboard?.show() } }
     val focusManager = LocalFocusManager.current
 
-    fun go() {
-        val t = text.trim()
-        if (t.isEmpty()) { Toast.makeText(ctx, L("Önce bir link veya aranacak kelime yazın", "Type a link or something to search first"), Toast.LENGTH_SHORT).show(); return }
-        keyboard?.hide()
-        val u = extractUrl(t)
-        if (u != null) state.resolve(u) else state.openBrowser(browserUrlFor(t))
-    }
-
-    Row(Modifier.fillMaxWidth().padding(start = Edge, end = Edge, top = 22.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Logo(34.dp)
-        Spacer(Modifier.width(12.dp))
-        Text("Video Yakala", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextMain)
-        Spacer(Modifier.width(28.dp))
-        Box(
-            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp)).background(Bg2)
-                .border(2.dp, if (fieldFocused || boxFocused) Color.White else Line, RoundedCornerShape(22.dp))
-                .onFocusChanged { boxFocused = it.isFocused }
-                .focusProperties { canFocus = !editing }
-                .onPreviewKeyEvent { ev ->
-                    val ok = ev.key == Key.DirectionCenter || ev.key == Key.Enter
-                    when {
-                        editing || !ok -> false
-                        ev.type == KeyEventType.KeyDown -> { okDownOnBox = ev.nativeKeyEvent.repeatCount == 0; true }
-                        ev.type == KeyEventType.KeyUp && okDownOnBox -> { okDownOnBox = false; editing = true; true }
-                        else -> true
-                    }
-                }
-                .focusable()
-                .padding(horizontal = 18.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = Muted)
-                Spacer(Modifier.width(10.dp))
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (text.isEmpty()) Text(L("Link yazın veya arayın  (OK: klavye)", "Type a link or search  (OK: keyboard)"), color = Muted2, fontSize = 15.sp)
-                    BasicTextField(
-                        value = text,
-                        onValueChange = { text = it },
-                        singleLine = true,
-                        textStyle = TextStyle(color = TextMain, fontSize = 15.sp),
-                        cursorBrush = SolidColor(A1),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, showKeyboardOnFocus = false),
-                        keyboardActions = KeyboardActions(onGo = { go() }),
-                        modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus)
-                            .focusProperties { canFocus = editing }
-                            .onFocusChanged { fieldFocused = it.isFocused; if (!it.isFocused && editing) editing = false }
-                            .onPreviewKeyEvent { ev ->
-                                val ok = ev.key == Key.DirectionCenter || ev.key == Key.Enter
-                                when {
-                                    ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight -> { focusManager.moveFocus(FocusDirection.Right); true }
-                                    ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionDown -> { focusManager.moveFocus(FocusDirection.Down); true }
-                                    ok && ev.type == KeyEventType.KeyDown -> { okDownOnField = ev.nativeKeyEvent.repeatCount == 0; true }
-                                    ok && ev.type == KeyEventType.KeyUp && okDownOnField -> { okDownOnField = false; keyboard?.show(); true }
-                                    ok && ev.type == KeyEventType.KeyUp -> true
-                                    else -> false
-                                }
-                            }
-                    )
+    Box(
+        modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(Bg2)
+            .border(2.dp, if (fieldFocused || boxFocused) Color.White else Line, RoundedCornerShape(22.dp))
+            .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
+            .focusRequester(boxFocus)
+            .onFocusChanged { boxFocused = it.isFocused }
+            .focusProperties { canFocus = !editing }
+            .onPreviewKeyEvent { ev ->
+                val ok = ev.key == Key.DirectionCenter || ev.key == Key.Enter
+                when {
+                    editing || !ok -> false
+                    ev.type == KeyEventType.KeyDown -> { okDownOnBox = ev.nativeKeyEvent.repeatCount == 0; true }
+                    ev.type == KeyEventType.KeyUp && okDownOnBox -> { okDownOnBox = false; editing = true; true }
+                    else -> true
                 }
             }
+            .focusable()
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Search, null, Modifier.size(18.dp), tint = Muted)
+            Spacer(Modifier.width(10.dp))
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (text.isEmpty()) Text(hint, color = Muted2, fontSize = 15.sp)
+                BasicTextField(
+                    value = text,
+                    onValueChange = onText,
+                    singleLine = true,
+                    textStyle = TextStyle(color = TextMain, fontSize = 15.sp),
+                    cursorBrush = SolidColor(A1),
+                    keyboardOptions = KeyboardOptions(keyboardType = if (uri) KeyboardType.Uri else KeyboardType.Text, imeAction = if (uri) ImeAction.Go else ImeAction.Search, showKeyboardOnFocus = false),
+                    keyboardActions = KeyboardActions(onGo = { keyboard?.hide(); onGo() }, onSearch = { keyboard?.hide(); onGo() }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus)
+                        .focusProperties { canFocus = editing }
+                        .onFocusChanged { fieldFocused = it.isFocused; if (!it.isFocused && editing) editing = false }
+                        .onPreviewKeyEvent { ev ->
+                            val ok = ev.key == Key.DirectionCenter || ev.key == Key.Enter
+                            when {
+                                ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight -> { focusManager.moveFocus(FocusDirection.Right); true }
+                                ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionDown -> { focusManager.moveFocus(FocusDirection.Down); true }
+                                // Yukarı (ve kutu boşken sol) yazı kutusunda takılı kalıyordu: sekmelere ve üstteki düğmelere çıkar
+                                ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp -> { focusManager.moveFocus(FocusDirection.Up); true }
+                                ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft && text.isEmpty() -> { focusManager.moveFocus(FocusDirection.Left); true }
+                                // Klavye kapandıktan sonra Geri: yazmayı bitirir, kutu seçili kalır
+                                ev.type == KeyEventType.KeyDown && ev.key == Key.Back -> { editing = false; runCatching { boxFocus.requestFocus() }; true }
+                                ok && ev.type == KeyEventType.KeyDown -> { okDownOnField = ev.nativeKeyEvent.repeatCount == 0; true }
+                                ok && ev.type == KeyEventType.KeyUp && okDownOnField -> { okDownOnField = false; keyboard?.show(); true }
+                                ok && ev.type == KeyEventType.KeyUp -> true
+                                else -> false
+                            }
+                        }
+                )
+            }
         }
-        Spacer(Modifier.width(10.dp))
-        SoftButton(onClick = { go() }) { Text(L("Aç", "Go"), fontSize = 14.sp) }
-        Spacer(Modifier.width(8.dp))
-        SoftButton(onClick = { state.push(Screen.Help) }) { Text("?", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-        Spacer(Modifier.width(8.dp))
-        SoftButton(onClick = { state.push(Screen.Settings) }) { Icon(Icons.Default.Settings, null, Modifier.size(18.dp)) }
     }
 }
 
@@ -450,7 +453,7 @@ private fun Section(title: String, sub: String?, content: androidx.compose.found
 }
 
 @Composable
-private fun MediaCard(title: String, thumb: String?, sub: String, progress: Float?, fav: Boolean = false, onClick: () -> Unit, onLongClick: () -> Unit) {
+internal fun MediaCard(title: String, thumb: String?, sub: String, progress: Float?, fav: Boolean = false, onClick: () -> Unit, onLongClick: () -> Unit) {
     Card(
         onClick = onClick, onLongClick = onLongClick, modifier = Modifier.width(220.dp),
         shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
@@ -499,7 +502,7 @@ private fun QuickTile(q: QuickLink, onClick: () -> Unit) {
 }
 
 /** Odaklanan kart büyür; satır kenarlarında kesilmesin diye her yönde boşluk bırakılır. */
-private val Edge = 48.dp
+internal val Edge = 48.dp
 private val CardRowPadding = PaddingValues(horizontal = Edge, vertical = 16.dp)
 
 // ===================================================================== Yükleniyor
@@ -531,7 +534,7 @@ fun defaultOption(m: Media): StreamOption =
         ?: m.options.first()
 
 @Composable
-fun VideoScreen(state: AppState, media: Media) {
+fun VideoScreen(state: AppState, media: Media, tag: Tag? = null) {
     val store = App.instance.store
     val hist = store.historyFor(media.pageUrl)
     val playFocus = remember { FocusRequester() }
@@ -571,14 +574,14 @@ fun VideoScreen(state: AppState, media: Media) {
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (hist != null && hist.resumable) {
-                        MainButton(onClick = { state.play(media, defaultOption(media), hist.positionMs) }, modifier = Modifier.focusRequester(playFocus)) {
+                        MainButton(onClick = { state.play(media, defaultOption(media), hist.positionMs, tag) }, modifier = Modifier.focusRequester(playFocus)) {
                             Icon(Icons.Default.PlayArrow, null, Modifier.size(20.dp)); Text(L(" Devam et", " Resume") + " (${formatTime(hist.positionMs)})")
                         }
-                        SoftButton(onClick = { state.play(media, defaultOption(media), 0) }) {
+                        SoftButton(onClick = { state.play(media, defaultOption(media), 0, tag) }) {
                             Icon(Icons.Default.Refresh, null, Modifier.size(18.dp)); Text(L(" Baştan", " Start over"))
                         }
                     } else {
-                        MainButton(onClick = { state.play(media, defaultOption(media), 0) }, modifier = Modifier.focusRequester(playFocus)) {
+                        MainButton(onClick = { state.play(media, defaultOption(media), 0, tag) }, modifier = Modifier.focusRequester(playFocus)) {
                             Icon(Icons.Default.PlayArrow, null, Modifier.size(20.dp)); Text(L(" İzle", " Watch"))
                         }
                     }
@@ -594,7 +597,7 @@ fun VideoScreen(state: AppState, media: Media) {
                     items(media.options) { o ->
                         ListItem(
                             selected = false,
-                            onClick = { state.play(media, o, if (hist?.resumable == true) hist.positionMs else 0) },
+                            onClick = { state.play(media, o, if (hist?.resumable == true) hist.positionMs else 0, tag) },
                             headlineContent = { Text(o.label) },
                             supportingContent = {
                                 Text(
@@ -617,7 +620,7 @@ fun VideoScreen(state: AppState, media: Media) {
 // ===================================================================== Sayfa taraması
 
 @Composable
-fun ScanScreen(state: AppState, r: ResolveResult.Scanned) {
+fun ScanScreen(state: AppState, r: ResolveResult.Scanned, tag: Tag? = null) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     Column(Modifier.fillMaxSize().glow().padding(horizontal = 56.dp, vertical = 32.dp)) {
@@ -633,7 +636,7 @@ fun ScanScreen(state: AppState, r: ResolveResult.Scanned) {
                 val f = r.files[i]
                 ListItem(
                     selected = false,
-                    onClick = { state.push(Screen.Video(scannedMedia(r, f))) },
+                    onClick = { state.push(Screen.Video(scannedMedia(r, f), tag)) },
                     headlineContent = { Text(L("Video", "Video") + " ${i + 1}" + (if (f.name.isNotBlank() && f.name.length < 60) "  ·  ${f.name}" else ""), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = {
                         Text(
@@ -784,6 +787,17 @@ fun SettingsScreen(state: AppState) {
             }
         }
         item {
+            SettingsCard(L("Film ve dizi kataloğu", "Movie and series catalog")) {
+                Text((if (Keys.catalog.isNotBlank()) L("✓ Film ve dizi kataloğu açık", "✓ Movie and series catalog is on") else L("Katalog bu sürümde kapalı", "The catalog is off in this build")) + "   ·   " +
+                    (if (Keys.subs.isNotBlank()) L("✓ Ek altyazı kaynağı (SubDL) ekli", "✓ Extra subtitle source (SubDL) added") else L("Altyazı: OpenSubtitles", "Subtitles: OpenSubtitles")), fontSize = 14.sp, color = TextMain)
+                Text(L("Anahtarlar ücretsizdir ve telefon sayfasındaki \"Hızlı erişim\" sekmesinden eklenir.", "Keys are free and are added in the \"Quick access\" tab of the phone page."), fontSize = 13.sp, color = Muted)
+                Spacer(Modifier.height(12.dp))
+                SoftButton(onClick = { Keys.autoSubs = !Keys.autoSubs }) {
+                    Text(L("Altyazıyı kendiliğinden ara: ", "Find subtitles automatically: ") + if (Keys.autoSubs) L("Açık", "On") else L("Kapalı", "Off"), fontSize = 14.sp)
+                }
+            }
+        }
+        item {
             SettingsCard(L("Video çözücü", "Video finder")) {
                 Text(L("Sitelerdeki videoları bulan bileşen (yt-dlp, sürüm $version). Siteler sık değiştiği için haftada bir kendiliğinden güncellenir.",
                     "The component that finds videos on websites (yt-dlp, version $version). Sites change often, so it updates itself once a week."), fontSize = 14.sp, color = Muted)
@@ -837,6 +851,8 @@ fun SettingsScreen(state: AppState) {
                 Text(L("Açık kaynaklı ve ücretsizdir (GPL-3.0). Uygulama hiçbir video barındırmaz; yalnızca izleme hakkınız olan içerikleri açın.",
                     "Free and open source (GPL-3.0). The app hosts no videos; only open content you have the right to watch."), fontSize = 13.sp, color = Muted)
                 if (PROJECT_URL.isNotEmpty()) Text(L("Kaynak kod ve sorun bildirme: ", "Source code and bug reports: ") + PROJECT_URL.removePrefix("https://"), fontSize = 13.sp, color = A1)
+                Text(L("Film ve dizi bilgileri, afişler ve Türkçe çeviriler Trakt'tan (trakt.tv), altyazılar OpenSubtitles'tan (isteğe bağlı SubDL), ücretsiz klasikler Internet Archive'dan gelir. Bu uygulama Trakt'ı kullanır ancak Trakt tarafından onaylanmamış veya sertifikalanmamıştır. IMDb puanları: Information courtesy of IMDb (imdb.com). Used with permission.",
+                    "Movie and series data, posters and translations: Trakt (trakt.tv). Subtitles: OpenSubtitles (optionally SubDL). Free classics: Internet Archive. This app uses Trakt but is not endorsed or certified by Trakt. Ratings: Information courtesy of IMDb (imdb.com). Used with permission."), fontSize = 12.sp, color = Muted2)
                 Text(L("Kullanılan açık kaynak bileşenler: yt-dlp, youtubedl-android, Media3 ExoPlayer, Cronet, Coil, jsoup, ZXing.",
                     "Open source components: yt-dlp, youtubedl-android, Media3 ExoPlayer, Cronet, Coil, jsoup, ZXing."), fontSize = 12.sp, color = Muted2)
             }

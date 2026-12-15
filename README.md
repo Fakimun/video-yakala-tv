@@ -21,11 +21,12 @@ Telefondaki sayfa: link gönderme, kumanda, telefondan video ve dokunmatik yüze
 
 ### Neler yapar?
 
+- **Film ve dizi kataloğu (2.5):** Afişli ana sayfa: şu an en çok izlenenler, yeni çıkan film ve diziler, IMDb puanı en yüksekler, Türk film ve dizileri, türlere göre listeler. Adlar, özetler ve bölüm adları Türkçe. Dizilerde izlediğiniz bölüm takip edilir ve sıradaki bölüm önerilir. Katalogdan açtığınız yabancı yapımlarda Türkçe altyazı kendiliğinden aranır. Katalog yalnızca bilgi verir; film barındırmaz. Yalnızca "Ücretsiz klasikler" doğrudan oynar.
 - **Telefondan gönder:** TV ekranındaki kodu telefon kamerasıyla okutun. Açılan sayfaya video linkini yapıştırın. Telefona uygulama kurmanız gerekmez.
 - **Birçok siteyi açar:** YouTube, Vimeo, Dailymotion, Internet Archive ve [yt-dlp'nin desteklediği](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) yüzlerce site. Kalite, ses dili ve altyazı seçilebilir.
 - **TV tarayıcısı:** Linkle açılmayan sitelerde sayfa TV'de açılır. Telefonunuz fare gibi çalışır. Siz videoyu başlatınca uygulama yakalar ve kendi oynatıcısında açar. Açılır reklam pencereleri engellenir.
 - **Telefondaki video ve fotoğraflar:** Telefonunuzdaki dosyaları TV'de açar. TV cihazınız 4K oynatamıyorsa videoyu göndermeden önce telefonda 1080p'ye küçültür.
-- **Kaldığın yerden devam:** Favoriler, izleme geçmişi ve hızlı erişim listesi. Tüm veriler yalnızca TV'de saklanır.
+- **Kaldığın yerden devam:** Favoriler, izleme geçmişi ve hızlı erişim listesi. Tüm veriler yalnızca TV'de saklanır ([Gizlilik politikası](GIZLILIK.md)).
 - **Zayıf kutularda akıcı:** Eski ve ucuz TV kutularında da rahat çalışacak şekilde hazırlandı.
 - Türkçe ve İngilizce.
 
@@ -48,6 +49,15 @@ Gereken: Android 7 veya üstü, ARM işlemcili bir Android TV veya TV kutusu. Te
 Video Yakala hiçbir video barındırmaz, dağıtmaz ve hiçbir siteyle bağlantılı değildir.
 Bir web tarayıcısı gibi yalnızca sizin açtığınız sayfadaki videoyu oynatır. **Yalnızca izleme hakkınız olan içerikleri açın.**
 Sitelerin kullanım koşullarına uymak kullanıcının sorumluluğundadır.
+
+### Kaynaklar
+
+Film ve dizi bilgileri, afişler ve çeviriler [Trakt](https://trakt.tv)'tan; altyazılar [OpenSubtitles](https://www.opensubtitles.org)'tan
+(isteğe bağlı [SubDL](https://subdl.com)); IMDb puanları IMDb'nin herkese açık veri dosyasından; ücretsiz klasikler [Internet Archive](https://archive.org)'dan gelir.
+Video Yakala TV, Trakt'ı kullanır ancak Trakt tarafından onaylanmamış veya sertifikalanmamıştır.
+IMDb puanları: Information courtesy of IMDb (imdb.com). Used with permission.
+
+Gizlilik: [GIZLILIK.md](GIZLILIK.md). Uygulama hesap, reklam ve istatistik içermez; geliştiriciye hiçbir bilgi gönderilmez.
 
 ### Sorun bildirme
 
@@ -72,11 +82,12 @@ The phone page: send a link, remote control, play from phone, and touchpad. The 
 
 ### Features
 
+- **Movie and series catalog (2.5):** a poster home page with what's popular right now, new movies and series, the highest rated on IMDb, Turkish productions and genre lists. Titles, summaries and episode names appear in your language when a translation exists. Episodes you watch are tracked and the next one is suggested. Subtitles in your language are found automatically for foreign titles opened from the catalog. The catalog only shows information; it hosts no films. Only the "Free classics" play directly.
 - **Send from your phone:** scan the code on the TV with your phone camera and paste a video link into the page that opens. Nothing to install on the phone.
 - **Works with many sites:** YouTube, Vimeo, Dailymotion, Internet Archive and hundreds of [sites supported by yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md). You can pick the quality, audio language and subtitles.
 - **TV browser:** for sites that don't open from a link, the page opens on the TV. Your phone works as a touchpad. When you start the video, the app catches it and plays it in its own player. Pop-up ads are blocked.
 - **Your own videos and photos:** opens files from your phone on the TV. If your TV device can't play 4K, the video is shrunk to 1080p on the phone before sending.
-- **Resume where you left off:** favorites, watch history and a quick access list. All data stays on the TV.
+- **Resume where you left off:** favorites, watch history and a quick access list. All data stays on the TV ([privacy policy](GIZLILIK.md#english)).
 - **Smooth on low-end boxes:** built to run well on old and cheap TV boxes.
 - Turkish and English.
 
@@ -100,6 +111,15 @@ Video Yakala does not host or distribute any videos and is not affiliated with a
 Like a web browser, it only plays the video on the page you open. **Only watch content you have the right to watch.**
 Users are responsible for following the terms of the sites they use.
 
+### Data sources
+
+Movie and series data, posters and translations come from [Trakt](https://trakt.tv); subtitles from [OpenSubtitles](https://www.opensubtitles.org)
+(optionally [SubDL](https://subdl.com)); ratings from IMDb's public dataset; free classics from the [Internet Archive](https://archive.org).
+Video Yakala TV uses Trakt but is not endorsed or certified by Trakt.
+Ratings: Information courtesy of IMDb (imdb.com). Used with permission.
+
+Privacy: [GIZLILIK.md](GIZLILIK.md#english). No accounts, ads or analytics; nothing is sent to the developer.
+
 ### Reporting problems
 
 Found a bug or have an idea? Open an [issue](../../issues). Please include the site name and the message shown on screen.
@@ -113,6 +133,8 @@ Found a bug or have an idea? Open an [issue](../../issues). Please include the s
 - Build: JDK 17 and the Android SDK (platform 35), then `cd kaynak && ./gradlew assembleRelease`.
   Without a `kaynak/keystore.properties` file the release is signed with the debug key.
   To sign with your own key, create that file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Never commit it.
+- The catalog needs a free [Trakt](https://trakt.tv/oauth/applications) Client ID. Put `trakt=<Client ID>` in `kaynak/anahtarlar.properties` (never commit it);
+  without it the catalog is off and the phone page asks for one. Optional: `altyazi=<SubDL key>`.
 - Texts are bilingual. In Kotlin use `L("Türkçe", "English")`; in the phone page use `T('Türkçe', 'English')`.
 
 ## Lisans / License

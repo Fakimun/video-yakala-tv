@@ -157,13 +157,41 @@ class PhoneServer {
                     val job = PhoneJobs.get(b.optString("j"))
                     val cand = job?.candidates?.getOrNull(b.optInt("o", -1)) ?: return fail(out, L("Video bulunamadı, linki yeniden gönderin.", "Video not found, please send the link again."))
                     val resume = b.optBoolean("resume", true)
-                    val shown = app.onMain { playOnTv(cand, resume) }
+                    val shown = app.onMain { playOnTv(cand, resume, b.optBoolean("link", true)) }
                     ok(out) { put("foreground", shown) }
                 }
                 "/api/control" -> {
                     val b = r.json()
                     val done = app.onMain { NowPlaying.command(b.optString("cmd"), b.optDouble("v", 0.0)) }
                     json(out, JSONObject().put("ok", done).put("now", app.onMain { NowPlaying.stateJson() }))
+                }
+
+                // Katalog ve altyazı anahtarları: önce denenir, çalışıyorsa saklanır; hiçbir yanıtta geri gösterilmez
+                "/api/keys" -> {
+                    val b = r.json()
+                    val kind = b.optString("kind")
+                    val key = b.optString("key").trim().take(1000)
+                    if (kind != "katalog" && kind != "altyazi") return fail(out, L("Bilinmeyen anahtar.", "Unknown key."))
+                    if (key.isNotEmpty()) {
+                        if (!Regex("[A-Za-z0-9._-]+").matches(key)) return fail(out, L("Anahtarda boşluk veya fazladan yazı var. Yalnızca anahtarı yapıştırın.", "The key has spaces or extra text. Paste only the key."))
+                        val good = runCatching { if (kind == "katalog") Catalog.checkKey(key) else Subtitles.checkKey(key) }.getOrNull()
+                            ?: return fail(out, L("Denenemedi: TV internete bağlanamadı.", "Could not test it: the TV could not connect."))
+                        if (!good) return fail(out, L("Bu anahtar çalışmadı. Kopyalarken eksik kalmış olabilir.", "This key did not work. It may have been copied incompletely."))
+                    }
+                    app.onMain {
+                        if (kind == "katalog") {
+                            Keys.set(key, null)
+                            if (key.isNotEmpty()) { Catalog.reloadAll(); app.ui?.let { if (it.top is Screen.Home) it.home.tab = Tab.HOME } }
+                        } else Keys.set(null, key)
+                    }
+                    ok(out)
+                }
+                "/api/search" -> {
+                    val q = r.json().optString("q").trim().take(100)
+                    if (q.isEmpty()) return fail(out, L("Bir ad yazın.", "Type a name."))
+                    if (Keys.catalog.isBlank()) return fail(out, L("Bu sürümde katalog kapalı.", "The catalog is off in this build."))
+                    app.onMain { withUi { it.goHome(); it.push(Screen.Search(SearchState(q))) } }
+                    ok(out)
                 }
 
                 "/api/fav" -> {
@@ -286,6 +314,8 @@ class PhoneServer {
             .put("foreground", app.foreground)
             .put("screen", ui?.top?.let { it::class.simpleName } ?: "None")
             .put("now", NowPlaying.stateJson())
+            .put("keys", JSONObject().put("katalog", Keys.catalog.isNotBlank()).put("altyazi", Keys.subs.isNotBlank()))
+            .put("forTitle", ui?.phoneTag?.label)
         VideoLimit.max?.let { (w, h) -> o.put("maxVideo", JSONObject().put("w", w).put("h", h)) }
         if (!lite) {
             o.put("favorites", app.store.favoritesJson()).put("history", app.store.historyJson()).put("quick", app.store.quickJson())
@@ -309,9 +339,9 @@ class PhoneServer {
         return app.foreground
     }
 
-    private fun playOnTv(c: Candidate, resume: Boolean): Boolean = withUi { ui ->
+    private fun playOnTv(c: Candidate, resume: Boolean, link: Boolean): Boolean = withUi { ui ->
         val h = App.instance.store.historyFor(c.media.pageUrl)
-        ui.playFromPhone(c.media, c.option, if (resume && h != null && h.resumable) h.positionMs else 0)
+        ui.playFromPhone(c.media, c.option, if (resume && h != null && h.resumable) h.positionMs else 0, link)
     }
 
     // ------------------------------------------------------------------ deneme ve vekil

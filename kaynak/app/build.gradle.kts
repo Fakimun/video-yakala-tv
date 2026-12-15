@@ -14,11 +14,19 @@ android {
         applicationId = "tr.linkoynatici"
         minSdk = 24
         targetSdk = 35
-        versionCode = 9
-        versionName = "2.4.1"
+        versionCode = 10
+        versionName = "2.5"
+        // İsteğe bağlı: kendi derlemenize ücretsiz katalog/altyazı anahtarı gömmek için kaynak/anahtarlar.properties (GitHub'a gönderilmez)
+        val keys = Properties().apply { rootProject.file("anahtarlar.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+        // Trakt kimliği: GitHub'daki kaynakta yoktur; yoksa katalog telefondan kimlik girilene dek kapalıdır
+        buildConfigField("String", "TRAKT_KEY", "\"${keys.getProperty("trakt", "").trim()}\"")
+        buildConfigField("String", "SUBDL_KEY", "\"${keys.getProperty("altyazi", "").trim()}\"")
+        // Yalnız deneme: -Psahte=http://10.0.2.2:8798 katalog ve altyazı isteklerini örnek sunucuya yollar. Normal derlemede boştur.
+        buildConfigField("String", "TEST_BASE", "\"${findProperty("sahte") ?: ""}\"")
         ndk {
             // TV kutuları 32-bit ARM kullanıcı alanı çalıştırıyor; APK'yı küçük tutmak için sadece bu ABI
-            abiFilters += listOf("armeabi-v7a")
+            // Sanal cihazda deneme için: -Pabi=x86
+            abiFilters += listOf((findProperty("abi") as String?) ?: "armeabi-v7a")
         }
     }
 

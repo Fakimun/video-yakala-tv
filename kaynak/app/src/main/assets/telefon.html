@@ -106,6 +106,12 @@ textarea:focus, input:focus { border-color: var(--a2); }
 .ib.play { background: var(--a1); color: #fff; }
 .q { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; margin-bottom: 8px; }
 .q input { background: var(--bg2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; min-width: 0; outline: none; }
+.keyin { flex: 1; min-width: 0; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 16px; outline: none; }
+.key { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.key .st { display: flex; align-items: center; gap: 8px; }
+.key .st b { flex: 1; font-size: 15px; }
+.key ol { margin: 8px 0 12px; padding-left: 20px; color: var(--dim); font-size: 14px; line-height: 1.5; }
+.key a { color: var(--a1); }
 .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--grad); color: #fff; font-weight: 700; letter-spacing: .5px; }
 /* alt menü */
 nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: rgba(22,22,30,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
@@ -199,6 +205,7 @@ nav button.on svg { fill: var(--a1); }
     <h1>TV'ye video gönder</h1>
     <div class="box welcome" id="welcome" style="display:none"></div>
     <p class="sub">Videonun linkini yapıştırıp Gönder'e basın. Video önce bu telefonda denenir, sonra TV'de kendiliğinden başlar.</p>
+    <label class="box" id="forbox" style="display:none;align-items:center;gap:10px;padding:12px;margin:0 0 10px"><input type="checkbox" id="forchk" checked style="width:20px;height:20px;accent-color:var(--a1);flex:none"><span id="fortxt" style="font-size:14px"></span></label>
     <textarea id="url" placeholder="https://…  (videonun veya sayfanın linki)" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
     <div style="height:12px"></div>
     <button class="btn grad wide" id="send"><svg><use href="#i-send"/></svg>TV'ye gönder</button>
@@ -287,6 +294,14 @@ nav button.on svg { fill: var(--a1); }
 
   <!-- ================= HIZLI ERİŞİM ================= -->
   <section class="page" id="p-hizli">
+    <div class="box" id="cat">
+      <b style="font-size:17px">🎬 Film ve dizi kataloğu</b>
+      <div id="catfind" style="display:none">
+        <p class="sub" style="margin:6px 0 10px">Adını buradan yazın, sonuçlar TV'de açılsın.</p>
+        <div class="row"><input id="catq" class="keyin" placeholder="Film veya dizi adı" enterkeyhint="search" autocomplete="off"><button class="btn main" id="catgo" style="flex:0 0 auto">TV'de ara</button></div>
+      </div>
+      <div id="catkeys"></div>
+    </div>
     <h1>Hızlı erişim</h1>
     <p class="sub">Sık kullandığınız siteler (TV ana ekranında da görünür). 🌐 siteyi TV tarayıcısında açar, buradan yönetirsiniz.</p>
     <div id="quick"></div>
@@ -726,7 +741,7 @@ function grabFrame(v) {
 
 function playOn(job, o, my) {
   step(3, 'act', T('TV\'ye gönderiliyor…', 'Sending to TV…'));
-  return post('/api/play', { j: job.id, o: o, resume: true }).then(function (r) {
+  return post('/api/play', { j: job.id, o: o, resume: true, link: $('forchk').checked }).then(function (r) {
     if (my !== run) return;
     if (!r.ok) { step(3, 'err', r.message); return; }
     var res = job.resume ? ' · ' + T(fmt(job.resume.pos) + ' noktasından devam', 'resuming at ' + fmt(job.resume.pos)) : '';
@@ -782,7 +797,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 
 // ---------------------------------------------------------------- listeler
 function loadState() {
-  return get('/api/state').then(function (s) { S.favorites = s.favorites; S.history = s.history; S.quick = s.quick; S.now = s.now; renderLists(); });
+  return get('/api/state').then(function (s) { S.favorites = s.favorites; S.history = s.history; S.quick = s.quick; S.now = s.now; S.keys = s.keys || {}; renderLists(); renderKeys(); });
 }
 function favToggle(url, title, thumb) {
   return post('/api/fav', { url: url, title: title || '', thumb: thumb || '' }).then(function (r) { toast(r.fav ? T('Favorilere eklendi', 'Added to favorites') : T('Favorilerden çıkarıldı', 'Removed from favorites')); return r.fav; });
@@ -816,6 +831,64 @@ document.addEventListener('click', function (e) {
   else post('/api/history/remove', { url: x.url }).then(function () { toast(T('Geçmişten kaldırıldı', 'Removed from history')); loadState(); });
 });
 function clearHist() { if (confirm(T('Tüm izleme geçmişi silinsin mi? (Kaldığınız yerler de silinir)', 'Delete the whole watch history? (Saved positions are deleted too)'))) post('/api/history/clear', {}).then(loadState); }
+
+// ---------------------------------------------------------------- film ve dizi kataloğu
+var keyOpen = null, keySig = '';
+var KEYS = [
+  // Katalog kimliği uygulamaya gömülüdür; bu kutu yalnız kimliksiz derlemelerde görünür
+  { id: 'katalog', name: T('Film bilgileri (Trakt)', 'Movie info (Trakt)'), onlyMissing: true, steps: [
+    T('<a href="https://trakt.tv/oauth/applications" target="_blank" rel="noopener">trakt.tv</a> sitesinde ücretsiz bir uygulama oluşturun.', 'Create a free app at <a href="https://trakt.tv/oauth/applications" target="_blank" rel="noopener">trakt.tv</a>.'),
+    T('"Client ID" yazısını kopyalayıp buraya yapıştırın.', 'Copy the "Client ID" and paste it here.')] },
+  { id: 'altyazi', name: T('Ek altyazı kaynağı (SubDL, isteğe bağlı)', 'Extra subtitle source (SubDL, optional)'), steps: [
+    T('<a href="https://subdl.com" target="_blank" rel="noopener">subdl.com</a> sitesinde ücretsiz hesap açın.', 'Create a free account at <a href="https://subdl.com" target="_blank" rel="noopener">subdl.com</a>.'),
+    T('Hesap panelinizdeki API bölümünden anahtarınızı kopyalayın.', 'Copy your key from the API section of your account panel.'),
+    T('Anahtarı buraya yapıştırın.', 'Paste the key here.')] }];
+function renderKeys() {
+  var k = S.keys || {}, sig = JSON.stringify(k) + keyOpen;
+  $('catfind').style.display = k.katalog ? '' : 'none';
+  if (sig === keySig) return; keySig = sig;
+  $('catkeys').innerHTML = KEYS.filter(function (x) { return !x.onlyMissing || !k[x.id]; }).map(function (x) {
+    var on = !!k[x.id], open = keyOpen === x.id || (keyOpen === null && !on && x.id === 'katalog');
+    return '<div class="key"><div class="st"><b>' + x.name + '</b>' + (on ? '<span style="color:var(--ok);font-size:13px">✓ ' + T('Ekli', 'Added') + '</span>' : '') +
+      (open ? '' : '<button class="btn sm" onclick="keyOpen=\'' + x.id + '\';renderKeys()">' + (on ? T('Değiştir', 'Change') : T('Ekle', 'Add')) + '</button>') + '</div>' +
+      (open ? '<ol><li>' + x.steps.join('</li><li>') + '</li></ol><div class="row"><input class="keyin" id="key-' + x.id + '" placeholder="' + T('Anahtarı yapıştırın', 'Paste the key') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
+        '<button class="btn main" style="flex:0 0 auto" onclick="saveKey(\'' + x.id + '\', this)">' + T('Kaydet', 'Save') + '</button></div>' +
+        (on ? '<button class="btn sm" style="margin-top:10px" onclick="dropKey(\'' + x.id + '\')">' + T('Anahtarı sil', 'Remove key') + '</button>' : '') + '<div class="note" id="keynote-' + x.id + '"></div>' : '') + '</div>';
+  }).join('');
+}
+function sendKey(id, key) {
+  return post('/api/keys', { kind: id, key: key }).then(function (r) {
+    if (!r.ok) throw new Error(r.message);
+    S.keys = S.keys || {}; S.keys[id] = !!key; keyOpen = ''; renderKeys();
+  });
+}
+function saveKey(id, btn) {
+  var v = $('key-' + id).value.trim(), n = $('keynote-' + id);
+  if (!v) { n.className = 'note bad'; n.textContent = T('Önce anahtarı yapıştırın.', 'Paste the key first.'); return; }
+  btn.disabled = true; n.className = 'note'; n.textContent = T('Deneniyor…', 'Testing…');
+  sendKey(id, v).then(function () { toast(id === 'katalog' ? T('Kaydedildi, afişler TV\'de açılıyor', 'Saved, posters are loading on the TV') : T('Kaydedildi', 'Saved')); },
+    function (e) { btn.disabled = false; n.className = 'note bad'; n.textContent = e.message; });
+}
+function dropKey(id) { if (confirm(T('Anahtar silinsin mi?', 'Remove the key?'))) sendKey(id, '').catch(function (e) { toast(e.message); }); }
+function catSearch() {
+  var q = $('catq').value.trim(); if (!q) return;
+  $('catq').blur();
+  post('/api/search', { q: q }).then(function (r) { toast(r.ok ? T('Sonuçlar TV\'de', 'Results are on the TV') : r.message); }, function (e) { toast(e.message); });
+}
+$('catgo').onclick = catSearch;
+$('catq').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); catSearch(); } });
+
+/** TV'de bir film/bölümün "Nereden izleyelim?" ekranı açıksa gönderilecek link ona bağlanır. */
+var forNow = null;
+function pollFor() {
+  if (cur === 'gonder' && !document.hidden) get('/api/state?lite=1').then(function (s) {
+    var f = s.forTitle || null;
+    if (f === forNow) return; forNow = f;
+    $('forbox').style.display = f ? 'flex' : 'none'; $('forchk').checked = true;
+    if (f) $('fortxt').innerHTML = T('Bu video <b>' + esc(f) + '</b> için', 'This video is for <b>' + esc(f) + '</b>');
+  }, function () {});
+}
+setInterval(pollFor, 4000); setTimeout(pollFor, 600);
 
 // ---------------------------------------------------------------- hızlı erişim
 var Q = [];
@@ -935,6 +1008,10 @@ $('padtext').addEventListener('keydown', function (e) { if (e.key === 'Enter') {
 
 // ---------------------------------------------------------------- dil (Türkçe / İngilizce)
 var EN = {
+  '🎬 Film ve dizi kataloğu': '🎬 Movie and series catalog',
+  'Adını buradan yazın, sonuçlar TV\'de açılsın.': 'Type a name here and see the results on the TV.',
+  'Film veya dizi adı': 'Movie or series name',
+  'TV\'de ara': 'Search on TV',
   "TV'ye bağlanıyor…": 'Connecting to TV…', 'Yardım': 'Help',
   "TV'ye video gönder": 'Send a video to the TV',
   "Videonun linkini yapıştırıp Gönder'e basın. Video önce bu telefonda denenir, sonra TV'de kendiliğinden başlar.": 'Paste the video link and press Send. It is tested on this phone first, then starts on the TV by itself.',

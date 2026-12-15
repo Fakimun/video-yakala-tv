@@ -116,6 +116,19 @@ private class HelpItem(val title: String, val lines: List<String>)
 
 private fun helpItems(): List<HelpItem> = listOf(
     HelpItem(
+        L("Film ve dizi kataloğu", "Movie and series catalog"),
+        listOf(
+            L("Ana sayfadaki afişlerde ok tuşlarıyla gezin, ayrıntı için OK'a basın. OK'a uzun basınca listenize eklenir.",
+                "Browse the posters with the arrow keys and press OK for details. Long-press OK to add one to your list."),
+            L("Katalog bilgi verir, film barındırmaz. \"Ücretsiz klasikler\" hemen oynar; diğerlerinde kurulu platformunuz, TV tarayıcısı ya da telefondan göndereceğiniz link kullanılır.",
+                "The catalog shows information; it hosts no films. \"Free classics\" play right away; for others use an installed streaming app, the TV browser or a link from your phone."),
+            L("Bir bölümün sonuna gelince izlendi sayılır ve sıradaki bölüm önerilir. Elle işaretlemek için bölümün üzerinde OK'a uzun basın.",
+                "An episode is marked as watched near its end and the next one is suggested. Long-press OK on an episode to mark it yourself."),
+            L("Katalogdan açtığınız yabancı film ve dizilerde Türkçe altyazı kendiliğinden aranır. Altyazı menüsünden başkasını seçebilir, zamanlamasını kaydırabilirsiniz.",
+                "For foreign titles opened from the catalog, subtitles in your language are found automatically. Pick another or shift its timing in the Subtitles menu.")
+        )
+    ),
+    HelpItem(
         L("Video nasıl izlenir?", "How do I watch a video?"),
         listOf(
             L("1. Ana ekrandaki kodu telefon kamerasıyla okutun (telefon ve TV aynı Wi-Fi'de).", "1. Scan the code on the home screen with your phone camera (same Wi-Fi as the TV)."),

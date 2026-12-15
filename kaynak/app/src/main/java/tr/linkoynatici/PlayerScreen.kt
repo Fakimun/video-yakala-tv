@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalTvMaterial3Api::class)
+@file:OptIn(ExperimentalTvMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 
 package tr.linkoynatici
@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -85,7 +87,10 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.Text
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 private enum class Menu { NONE, QUALITY, AUDIO, SUBTITLE, SPEED }
@@ -94,9 +99,22 @@ private enum class Menu { NONE, QUALITY, AUDIO, SUBTITLE, SPEED }
 private data class MenuRow(val label: String, val selected: Boolean, val header: Boolean = false, val action: () -> Unit = {})
 
 @Composable
-fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefresh: (() -> Unit)? = null, onBrowser: (() -> Unit)? = null, onExit: () -> Unit) {
+fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefresh: (() -> Unit)? = null, onBrowser: (() -> Unit)? = null, tag: Tag? = null, onNext: ((Tag) -> Unit)? = null, onExit: () -> Unit) {
     val ctx = LocalContext.current
     val store = App.instance.store
+    val lib = App.instance.library
+
+    // İnternetten bulunan altyazı: dosyası, zaman kaydırması ve arama sonuçları
+    var ext by remember { mutableStateOf(lib.subtitleFor(media.pageUrl)) }
+    var shift by remember { mutableLongStateOf(0L) }
+    /** Eklenen altyazı, kaynak yeniden yüklenince seçilsin. */
+    var selectExt by remember { mutableStateOf(ext != null) }
+    var subHits by remember { mutableStateOf<List<SubtitleHit>?>(null) }
+    var subBusy by remember { mutableStateOf(false) }
+    /** Dizide sıradaki yayınlanmış bölüm. */
+    var next by remember { mutableStateOf<Tag?>(null) }
+    var ended by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     var option by remember { mutableStateOf(startOption) }
     var audio by remember { mutableStateOf(media.audioOptions.firstOrNull()) }
@@ -159,7 +177,8 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying; if (isPlaying) everPlayed = true }
             override fun onPlaybackStateChanged(state: Int) {
                 buffering = state == Player.STATE_BUFFERING
-                if (state == Player.STATE_ENDED) { controls = true; saveProgress() }
+                ended = state == Player.STATE_ENDED
+                if (ended) { controls = true; saveProgress() }
             }
             override fun onPlayerError(e: PlaybackException) {
                 val next = if (everPlayed) null else media.options.firstOrNull { it !in tried }
@@ -178,7 +197,7 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
                 NowPlaying.error = error
                 controls = true
             }
-            override fun onTracksChanged(t: Tracks) { tracks = t }
+            override fun onTracksChanged(t: Tracks) { tracks = t; if (selectExt && pickExternal(t, player)) selectExt = false }
         }
         player.addListener(l)
         onDispose {
@@ -189,7 +208,13 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
     }
 
     // Kaynak yükleme (kalite veya ses dili değişince konumu koruyarak yeniden yüklenir)
-    LaunchedEffect(option, audio, reloadKey.intValue) {
+    LaunchedEffect(option, audio, reloadKey.intValue, ext, shift) {
+        val extTrack = ext?.let { f ->
+            val lang = f.name.substringBefore('-')
+            runCatching { withContext(Dispatchers.IO) { Subtitles.shifted(f, shift) } }.getOrNull()
+                ?.let { SubtitleTrack(lang, EXT_LABEL + Resolver.langName(lang), Uri.fromFile(it).toString(), f.extension, false) }
+        }
+        if (ext != null) selectExt = true
         error = null; errorDetail = null
         NowPlaying.error = null
         val start = when {
@@ -199,19 +224,74 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
         }
         firstLoad = false
         pendingSeek.longValue = -1
-        player.setMediaSource(buildSource(ctx, option, if (option.audioUrl != null) audio else null, media.subtitles), start)
+        player.setMediaSource(buildSource(ctx, option, if (option.audioUrl != null) audio else null, media.subtitles + listOfNotNull(extTrack)), start)
         player.prepare()
         player.playWhenReady = true
+    }
+
+    // Dizide sıradaki bölüm (yayınlanmışsa)
+    LaunchedEffect(Unit) {
+        if (tag?.isEpisode == true && onNext != null) next = withContext(Dispatchers.IO) {
+            runCatching {
+                val d = Catalog.detail("tv", tag.title.id)
+                Catalog.nextEpisode(d, listOf(tag.season to tag.episode))?.let { (a, b) -> tag.copy(season = a, episode = b, episodeName = "") }
+            }.getOrNull()
+        }
+    }
+
+    fun useSubtitle(h: SubtitleHit, auto: Boolean) {
+        if (subBusy) return
+        subBusy = true
+        scope.launch {
+            try {
+                val f = withContext(Dispatchers.IO) { Subtitles.download(h, tag?.episode ?: 0) }
+                // Saklı akış geçmişten silinmiş olsa da altyazı bu sayfayla birlikte hatırlanır
+                shift = 0; lib.setSubtitle(media.pageUrl, f); ext = f
+                hint = L("${Resolver.langName(h.language)} altyazı eklendi · değiştirmek için Altyazı menüsü", "${Resolver.langName(h.language)} subtitles added · change them in the Subtitles menu")
+            } catch (e: Subtitles.SubError) { hint = e.message } catch (e: java.io.IOException) { hint = L("Altyazı kaydedilemedi.", "Could not save the subtitles.") }
+            subBusy = false
+            if (!auto) menu = Menu.NONE
+        }
+    }
+
+    fun searchSubtitles(auto: Boolean) {
+        if (subBusy) return
+        if (!Subtitles.canSearch(tag)) { if (!auto) hint = L("Bu video katalogdan açılmadığı için altyazı aranamıyor. Filmi Ana sayfa'dan bulup oradan açın.", "Subtitles can only be searched for videos opened from the catalog. Find the title on Home and open it from there."); return }
+        subBusy = true
+        scope.launch {
+            var hits: List<SubtitleHit> = emptyList()
+            try { hits = withContext(Dispatchers.IO) { Subtitles.search(tag, media.title) }; if (hits.isEmpty() && !auto) hint = L("Bu video için altyazı bulunamadı.", "No subtitles found for this video.") }
+            catch (e: Subtitles.SubError) { hint = e.message }
+            subBusy = false
+            if (!auto) subHits = hits
+            // Kendiliğinden aramada yalnızca uygulamanın dilindeki altyazı eklenir
+            else hits.firstOrNull { it.language == Lang.code }?.let { useSubtitle(it, true) }
+        }
+    }
+
+    // Altyazısı olmayan yabancı film/dizide altyazı kendiliğinden aranır
+    LaunchedEffect(everPlayed) {
+        if (!everPlayed || tag == null || ext != null || !Keys.autoSubs || !Subtitles.canSearch(tag) || lib.subtitleOff(media.pageUrl) || tag.language == Lang.code) return@LaunchedEffect
+        delay(2500)
+        fun mine(l: String?) = l != null && Locale.forLanguageTag(l).language == Lang.code
+        val has = tracks.groups.any { g -> (g.type == C.TRACK_TYPE_TEXT && (0 until g.length).any { mine(g.getTrackFormat(it).language) }) ||
+            (g.type == C.TRACK_TYPE_AUDIO && (0 until g.length).any { g.isTrackSelected(it) && mine(g.getTrackFormat(it).language) }) }
+        if (!has && media.subtitles.none { mine(it.language) }) searchSubtitles(true)
     }
 
     // Konum takibi + düzenli kayıt + otomatik gizleme
     LaunchedEffect(Unit) {
         var tick = 0
+        var marked = false
         while (true) {
             position = player.currentPosition
             duration = player.duration.coerceAtLeast(0)
             buffered = player.bufferedPosition
-            if (++tick % 20 == 0) saveProgress()
+            if (++tick % 20 == 0) {
+                saveProgress()
+                // Sonuna gelinen film/bölüm kendiliğinden "izlendi" olur (çok kısa videolar fragman sayılır)
+                if (tag != null && !marked && duration > 240_000 && position >= duration * 0.9) { marked = true; if (!lib.isWatched(tag)) lib.setWatched(tag, true) }
+            }
             // Küçük resmi olmayan videoya oynarken bir kare kapak olarak alınır
             if (tick == 60 || tick == 240) if (playing && !media.isLive) playerView?.videoSurfaceView?.let { v -> (v as? android.view.SurfaceView)?.let { Thumbs.grab(it, media.pageUrl) } }
             if (controls && menu == Menu.NONE && playing && System.currentTimeMillis() - lastInput > 6000) controls = false
@@ -220,7 +300,7 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
     }
     LaunchedEffect(hint) { if (hint != null) { delay(6000); hint = null } }
     LaunchedEffect(seekFlash) { if (seekFlash != null) { delay(900); seekFlash = null } }
-    LaunchedEffect(controls, menu) {
+    LaunchedEffect(controls, menu, subHits) {
         // Kontroller/menü görünür olana kadar birkaç kare bekleyip odağı doğru yere ver
         val target = when {
             menu != Menu.NONE -> menuFocus
@@ -274,13 +354,15 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
     }
     LaunchedEffect(option) { NowPlaying.option = option }
 
-    BackHandler {
+    fun back() {
         when {
+            menu != Menu.NONE && subHits != null -> subHits = null
             menu != Menu.NONE -> menu = Menu.NONE
             controls && error == null -> controls = false
             else -> onExit()
         }
     }
+    BackHandler { back() }
 
     Box(
         Modifier
@@ -291,6 +373,8 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
             .onPreviewKeyEvent { ev ->
                 if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 lastInput = System.currentTimeMillis()
+                // Bir düğme odaktayken Geri'yi odak sistemi yutuyor (fazladan basmak gerekiyordu); burada ele alınır
+                if (ev.key == Key.Back && (menu != Menu.NONE || controls || error != null)) { back(); return@onPreviewKeyEvent true }
                 // Medya tuşları her zaman
                 when (ev.key) {
                     Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> {
@@ -410,11 +494,14 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
                             Text("10", fontSize = 14.sp); Icon(Icons.Default.KeyboardArrowRight, null, Modifier.size(20.dp))
                         }
                         if (error != null && onBrowser != null) CtlButton(onClick = onBrowser) { Text(L("Tarayıcıda aç", "Open in browser"), fontSize = 14.sp) }
+                        else if (next != null && duration > 0 && (ended || position >= duration * 0.85)) CtlButton(onClick = { lib.setWatched(tag!!, true); onNext?.invoke(next!!) }) {
+                            Text(L("Sıradaki bölüm: ", "Next episode: ") + "${next!!.season}×${next!!.episode} ⏭", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
                         else if (!media.isLive) CtlButton(onClick = { seekBy(85_000) }) { Text(L("Jenerik atla ⏭", "Skip intro ⏭"), fontSize = 14.sp) }
                         Spacer(Modifier.weight(1f))
                         CtlButton(onClick = { menu = Menu.QUALITY }) { Text(L("Kalite", "Quality"), fontSize = 14.sp) }
                         CtlButton(onClick = { menu = Menu.AUDIO }) { Text(L("Ses", "Audio"), fontSize = 14.sp) }
-                        CtlButton(onClick = { menu = Menu.SUBTITLE }) { Text(L("Altyazı", "Subtitles"), fontSize = 14.sp) }
+                        CtlButton(onClick = { subHits = null; menu = Menu.SUBTITLE }) { Text(L("Altyazı", "Subtitles"), fontSize = 14.sp) }
                         CtlButton(onClick = { menu = Menu.SPEED }) { Text(if (speed == 1f) L("Hız", "Speed") else "${speed}x", fontSize = 14.sp) }
                         val fav = store.isFavorite(media.pageUrl)
                         CtlButton(onClick = { toggleFav() }) { HeartGlyph(if (fav) A1 else androidx.tv.material3.LocalContentColor.current, fav, 18.dp) }
@@ -428,7 +515,19 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
             val rows: List<MenuRow> = when (menu) {
                 Menu.QUALITY -> qualityRows(media, option, tracks, player) { o -> option = o; menu = Menu.NONE }
                 Menu.AUDIO -> audioRows(media, option, audio, tracks, player) { a -> audio = a; menu = Menu.NONE }
-                Menu.SUBTITLE -> subtitleRows(tracks, player) { menu = Menu.NONE }
+                Menu.SUBTITLE -> subHits?.let { hits ->
+                    // Arama sonuçları
+                    listOf(MenuRow(L("‹ Geri", "‹ Back"), false) { subHits = null }) + hits.take(40).map { h -> MenuRow(h.label, false) { useSubtitle(h, false) } }
+                } ?: buildList {
+                    addAll(subtitleRows(tracks, player, onOff = { lib.setSubtitle(media.pageUrl, null) }) { menu = Menu.NONE })
+                    if (ext != null && Subtitles.canShift(ext!!)) {
+                        add(MenuRow(L("Eklenen altyazının zamanı", "Added subtitle timing") + if (shift != 0L) " (${if (shift > 0) "+" else "−"}${kotlin.math.abs(shift) / 1000.0} " + L("sn)", "s)") else "", false, header = true))
+                        add(MenuRow(L("Yazı erken çıkıyor: 0,5 sn geciktir", "Text is early: delay 0.5 s"), false) { shift += 500 })
+                        add(MenuRow(L("Yazı geç çıkıyor: 0,5 sn öne al", "Text is late: move 0.5 s earlier"), false) { shift -= 500 })
+                    }
+                    add(MenuRow(L("İnternetten", "From the internet"), false, header = true))
+                    add(MenuRow(if (subBusy) L("Aranıyor…", "Searching…") else L("Altyazı ara", "Search subtitles"), false) { searchSubtitles(false) })
+                }
                 Menu.SPEED -> listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { s ->
                     MenuRow(if (s == 1f) L("Normal", "Normal") else "${s}x", speed == s) {
                         speed = s; player.playbackParameters = PlaybackParameters(s); menu = Menu.NONE
@@ -441,7 +540,8 @@ fun PlayerScreen(media: Media, startOption: StreamOption, resumeMs: Long, onRefr
             }
             Box(Modifier.fillMaxSize().background(Color(0x66000000)))
             Column(
-                Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(380.dp).background(Color(0xF216161E))
+                // Menü açıkken odak arkadaki düğmelere kaçmasın
+                Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(380.dp).focusProperties { exit = { FocusRequester.Cancel } }.focusGroup().background(Color(0xF216161E))
                     .padding(vertical = 28.dp, horizontal = 18.dp)
             ) {
                 Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.padding(start = 12.dp, bottom = 12.dp))
@@ -539,12 +639,12 @@ private fun audioRows(media: Media, current: StreamOption, audio: AudioOption?, 
     return rows
 }
 
-private fun subtitleRows(tracks: Tracks, player: ExoPlayer, close: () -> Unit): List<MenuRow> {
+private fun subtitleRows(tracks: Tracks, player: ExoPlayer, onOff: () -> Unit, close: () -> Unit): List<MenuRow> {
     val params = player.trackSelectionParameters
     val disabled = params.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
     val rows = mutableListOf(
         MenuRow(L("Kapalı", "Off"), disabled) {
-            player.trackSelectionParameters = params.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build(); close()
+            player.trackSelectionParameters = params.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build(); onOff(); close()
         }
     )
     tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.forEach { g ->
@@ -562,6 +662,21 @@ private fun subtitleRows(tracks: Tracks, player: ExoPlayer, close: () -> Unit): 
         }
     }
     return rows
+}
+
+/** İnternetten eklenen altyazının menüdeki adı bununla başlar; parça listesinde de buradan tanınır. */
+private val EXT_LABEL get() = L("Eklenen: ", "Added: ")
+
+/** Eklenen altyazıyı parça listesinde bulup açar. */
+private fun pickExternal(t: Tracks, player: ExoPlayer): Boolean {
+    t.groups.filter { it.type == C.TRACK_TYPE_TEXT }.forEach { g ->
+        for (i in 0 until g.length) if (g.getTrackFormat(i).label?.startsWith(EXT_LABEL) == true) {
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i)).build()
+            return true
+        }
+    }
+    return false
 }
 
 private fun videoLabel(f: Format): String {
@@ -601,6 +716,7 @@ fun buildSource(ctx: Context, opt: StreamOption, audio: AudioOption?, subs: List
                 when (s.ext.lowercase(Locale.ROOT)) {
                     "srt" -> MimeTypes.APPLICATION_SUBRIP
                     "ttml" -> MimeTypes.APPLICATION_TTML
+                    "ass", "ssa" -> MimeTypes.TEXT_SSA
                     else -> MimeTypes.TEXT_VTT
                 }
             )

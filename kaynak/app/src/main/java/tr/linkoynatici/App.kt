@@ -26,6 +26,10 @@ class App : Application(), coil.ImageLoaderFactory {
     lateinit var store: Store
         private set
 
+    /** İzleme listesi, izlenen bölümler. */
+    lateinit var library: Library
+        private set
+
     /** Açık olan ekranın durumu (etkinlik yoksa null). */
     @Volatile var ui: AppState? = null
 
@@ -39,6 +43,7 @@ class App : Application(), coil.ImageLoaderFactory {
         super.onCreate()
         instance = this
         store = Store(this)
+        library = Library(this)
         server.start()
         appScope.launch(Dispatchers.IO) {
             try {
@@ -47,6 +52,7 @@ class App : Application(), coil.ImageLoaderFactory {
                 // Açılış yavaşlamasın diye biraz bekleyip gerekirse haftalık güncelleme
                 kotlinx.coroutines.delay(60_000)
                 YtdlpUpdate.runIfDue()
+                Catalog.trimCache()
             } catch (e: Throwable) {
                 ytdlpReady.complete(e.message ?: e.toString())
             }
@@ -59,7 +65,7 @@ class App : Application(), coil.ImageLoaderFactory {
         .crossfade(false)
         .respectCacheHeaders(false)
         .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(0.15).build() }
-        .diskCache { coil.disk.DiskCache.Builder().directory(cacheDir.resolve("kapak-onbellek")).maxSizeBytes(60L * 1024 * 1024).build() }
+        .diskCache { coil.disk.DiskCache.Builder().directory(cacheDir.resolve("kapak-onbellek")).maxSizeBytes(120L * 1024 * 1024).build() }
         .build()
 
     /** Bloğu ana iş parçacığında çalıştırıp sonucunu bekler (sunucu iş parçacıklarından çağrılır). */
