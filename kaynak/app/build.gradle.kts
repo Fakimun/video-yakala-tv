@@ -23,6 +23,8 @@ android {
         buildConfigField("String", "SUBDL_KEY", "\"${keys.getProperty("altyazi", "").trim()}\"")
         // Yalnız deneme: -Psahte=http://10.0.2.2:8798 katalog ve altyazı isteklerini örnek sunucuya yollar. Normal derlemede boştur.
         buildConfigField("String", "TEST_BASE", "\"${findProperty("sahte") ?: ""}\"")
+        // Örnek katalogla derlenen kopya ayrı bir uygulama olarak kurulur: asıl uygulamanın verisine ve önbelleğine dokunmaz
+        if (findProperty("sahte") != null) { applicationIdSuffix = ".ornek"; versionNameSuffix = "-ornek" }
         ndk {
             // TV kutuları 32-bit ARM kullanıcı alanı çalıştırıyor; APK'yı küçük tutmak için sadece bu ABI
             // Sanal cihazda deneme için: -Pabi=x86
