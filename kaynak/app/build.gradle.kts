@@ -14,8 +14,8 @@ android {
         applicationId = "tr.linkoynatici"
         minSdk = 24
         targetSdk = 35
-        versionCode = 10
-        versionName = "2.5"
+        versionCode = 11
+        versionName = "2.5.1"
         // İsteğe bağlı: kendi derlemenize ücretsiz katalog/altyazı anahtarı gömmek için kaynak/anahtarlar.properties (GitHub'a gönderilmez)
         val keys = Properties().apply { rootProject.file("anahtarlar.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
         // Trakt kimliği: GitHub'daki kaynakta yoktur; yoksa katalog telefondan kimlik girilene dek kapalıdır
