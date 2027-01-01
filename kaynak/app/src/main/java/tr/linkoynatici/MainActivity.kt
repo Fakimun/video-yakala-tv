@@ -33,14 +33,14 @@ sealed class Screen {
     data class Photo(val path: String, val title: String) : Screen()
     object Settings : Screen()
     object Help : Screen()
-    object Welcome : Screen()
+    object Guide : Screen()
 }
 
 /** Ekran yığını ve link çözme işi. */
 class AppState(private val activity: MainActivity) {
     val stack = mutableStateListOf<Screen>(Screen.Home).apply {
-        // İlk açılışta kısa tanıtım
-        if (!App.instance.store.seen("karsilama")) add(Screen.Welcome)
+        // İlk açılışta (ve bu sürüme güncelleyenlerde bir kez) resimli rehber
+        if (!App.instance.store.seen("rehber")) add(Screen.Guide)
     }
     var stage by mutableStateOf("")
     val home = HomeState()
@@ -343,6 +343,6 @@ private fun Root(state: AppState) {
         is Screen.Photo -> PhotoScreen(s.path, s.title)
         Screen.Settings -> SettingsScreen(state)
         Screen.Help -> HelpScreen(state)
-        Screen.Welcome -> WelcomeScreen(state)
+        Screen.Guide -> GuideScreen(state)
     }
 }

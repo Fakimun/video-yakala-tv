@@ -23,9 +23,9 @@ Telefondaki sayfa: link gönderme, kumanda, telefondan video ve dokunmatik yüze
 
 ![Telefon sayfası](ekran-goruntuleri/telefon-sayfasi.png)
 
-| TV: ilk açılış | TV: tarayıcı | TV: yardım |
-|---|---|---|
-| ![TV: ilk açılış](ekran-goruntuleri/tv-hos-geldiniz.png) | ![TV: tarayıcı](ekran-goruntuleri/tv-tarayici.png) | ![TV: yardım](ekran-goruntuleri/tv-yardim.png) |
+| TV: tarayıcı | TV: yardım |
+|---|---|
+| ![TV: tarayıcı](ekran-goruntuleri/tv-tarayici.png) | ![TV: yardım](ekran-goruntuleri/tv-yardim.png) |
 
 ### Neler yapar?
 
@@ -63,6 +63,8 @@ Sitelerin kullanım koşullarına uymak kullanıcının sorumluluğundadır.
 Film ve dizi bilgileri, afişler ve çeviriler [Trakt](https://trakt.tv)'tan; altyazılar [OpenSubtitles](https://www.opensubtitles.org)'tan
 (isteğe bağlı [SubDL](https://subdl.com)); IMDb puanları IMDb'nin herkese açık veri dosyasından; ücretsiz klasikler [Internet Archive](https://archive.org)'dan gelir.
 Video Yakala TV, Trakt'ı kullanır ancak Trakt tarafından onaylanmamış veya sertifikalanmamıştır.
+
+Uygulama ilk açılışta 1 dakikalık resimli bir rehber gösterir. Rehberdeki film görselleri: Big Buck Bunny, Sintel, Tears of Steel, Cosmos Laundromat, Spring © Blender Foundation (CC BY); The Kid, Sherlock Jr. (kamu malı).
 IMDb puanları: Information courtesy of IMDb (imdb.com). Used with permission.
 
 Gizlilik: [GIZLILIK.md](GIZLILIK.md). Uygulama hesap, reklam ve istatistik içermez; geliştiriciye hiçbir bilgi gönderilmez.
@@ -92,9 +94,9 @@ The phone page: send a link, remote control, play from phone, and touchpad. The 
 
 ![Phone page](ekran-goruntuleri/telefon-sayfasi.png)
 
-| TV: first launch | TV: browser | TV: help |
-|---|---|---|
-| ![TV: first launch](ekran-goruntuleri/tv-hos-geldiniz.png) | ![TV: browser](ekran-goruntuleri/tv-tarayici.png) | ![TV: help](ekran-goruntuleri/tv-yardim.png) |
+| TV: browser | TV: help |
+|---|---|
+| ![TV: browser](ekran-goruntuleri/tv-tarayici.png) | ![TV: help](ekran-goruntuleri/tv-yardim.png) |
 
 ### Features
 
@@ -132,6 +134,8 @@ Users are responsible for following the terms of the sites they use.
 Movie and series data, posters and translations come from [Trakt](https://trakt.tv); subtitles from [OpenSubtitles](https://www.opensubtitles.org)
 (optionally [SubDL](https://subdl.com)); ratings from IMDb's public dataset; free classics from the [Internet Archive](https://archive.org).
 Video Yakala TV uses Trakt but is not endorsed or certified by Trakt.
+
+On first launch the app shows a one-minute picture guide. Film pictures in the guide: Big Buck Bunny, Sintel, Tears of Steel, Cosmos Laundromat, Spring © Blender Foundation (CC BY); The Kid, Sherlock Jr. (public domain).
 Ratings: Information courtesy of IMDb (imdb.com). Used with permission.
 
 Privacy: [GIZLILIK.md](GIZLILIK.md#english). No accounts, ads or analytics; nothing is sent to the developer.

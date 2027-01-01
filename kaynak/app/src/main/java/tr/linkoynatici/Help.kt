@@ -39,77 +39,6 @@ import androidx.tv.material3.Text
 /** GitHub proje adresi; depo açılınca buraya yazılır (boşken gösterilmez). */
 const val PROJECT_URL = "https://github.com/Fakimun/video-yakala-tv"
 
-// ===================================================================== İlk açılış
-
-/** İlk açılışta bir kez: üç adımda nasıl kullanılır ve kısa uyarı. */
-@Composable
-fun WelcomeScreen(state: AppState) {
-    val btn = remember { FocusRequester() }
-    val phoneUrl = remember { PhoneServer.phoneUrl() }
-    LaunchedEffect(Unit) { repeat(8) { kotlinx.coroutines.delay(40); if (runCatching { btn.requestFocus() }.isSuccess) return@LaunchedEffect } }
-    fun done() { App.instance.store.markSeen("karsilama"); state.pop() }
-    androidx.activity.compose.BackHandler { done() }
-
-    Box(Modifier.fillMaxSize().glow(), contentAlignment = Alignment.Center) {
-        Column(Modifier.width(900.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Logo(48.dp); Spacer(Modifier.width(14.dp))
-                Text(L("Video Yakala'ya hoş geldiniz", "Welcome to Video Yakala"), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = TextMain)
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                L("Web sitelerindeki videoları TV'de reklamsız, hafif bir oynatıcıda izleyin.", "Watch videos from websites on your TV in a light, ad-free player."),
-                fontSize = 16.sp, color = Muted
-            )
-            Spacer(Modifier.height(28.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Step(Modifier.weight(1f), "1", L("Telefonu bağlayın", "Connect your phone"),
-                    L("Ana ekrandaki kodu telefon kamerasıyla okutun. Telefon ve TV aynı Wi-Fi'de olmalı.",
-                        "Scan the code on the home screen with your phone camera. Phone and TV must be on the same Wi-Fi.") +
-                        (phoneUrl?.let { "\n" + it.removePrefix("http://") } ?: ""))
-                Step(Modifier.weight(1f), "2", L("Linki gönderin", "Send a link"),
-                    L("İzlemek istediğiniz videonun sayfasında Paylaş › Kopyala deyin, telefon sayfasına yapıştırıp Gönder'e basın.",
-                        "On the video's page tap Share › Copy, paste it into the phone page and press Send."))
-                Step(Modifier.weight(1f), "3", L("TV'de izleyin", "Watch on TV"),
-                    L("Video TV'de kendiliğinden başlar. Telefon kumanda olur; favoriler ve kaldığınız yer saklanır.",
-                        "The video starts on the TV by itself. Your phone becomes the remote; favorites and progress are saved."))
-            }
-            Spacer(Modifier.height(22.dp))
-            Text(
-                L("Linkle açılmayan sitelerde: sayfayı TV tarayıcısında açın, videoyu oynatın ve İzle'ye basın.",
-                    "For sites that don't open from a link: open the page in the TV browser, start the video and press Watch."),
-                fontSize = 14.sp, color = Muted
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                L("Uygulama hiçbir video barındırmaz. Yalnızca izleme hakkınız olan içerikleri açın.",
-                    "The app hosts no videos. Only open content you have the right to watch."),
-                fontSize = 12.sp, color = Muted2
-            )
-            Spacer(Modifier.height(26.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MainButton(onClick = { done() }, modifier = Modifier.focusRequester(btn)) { Text(L("Başlayalım", "Let's start"), fontSize = 16.sp) }
-                SoftButton(onClick = { App.instance.store.markSeen("karsilama"); state.pop(); state.push(Screen.Help) }) { Text(L("Daha fazla yardım", "More help"), fontSize = 15.sp) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Step(modifier: Modifier, n: String, title: String, text: String) {
-    Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(18.dp)
-    ) {
-        Box(Modifier.size(34.dp).clip(CircleShape).background(Grad), contentAlignment = Alignment.Center) {
-            Text(n, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        }
-        Spacer(Modifier.height(10.dp))
-        Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = TextMain)
-        Spacer(Modifier.height(6.dp))
-        Text(text, fontSize = 13.sp, color = Muted, lineHeight = 18.sp)
-    }
-}
-
 // ===================================================================== Yardım
 
 private class HelpItem(val title: String, val lines: List<String>)
@@ -208,9 +137,10 @@ fun HelpScreen(state: AppState) {
                 Text(L("   ▲ ▼ ile gezin · Geri ile kapatın", "   ▲ ▼ to scroll · Back to close"), fontSize = 13.sp, color = Muted2)
             }
         }
-        items.forEachIndexed { i, h ->
-            item { HelpCard(h, if (i == 0) Modifier.focusRequester(first) else Modifier) }
+        item {
+            MainButton(onClick = { state.push(Screen.Guide) }, modifier = Modifier.focusRequester(first)) { Text(L("Resimli rehberi aç", "Open the picture guide"), fontSize = 16.sp) }
         }
+        items.forEach { h -> item { HelpCard(h, Modifier) } }
         if (PROJECT_URL.isNotEmpty()) item {
             Text(L("Sorun bildirmek için: ", "To report a problem: ") + PROJECT_URL.removePrefix("https://") + "/issues", fontSize = 13.sp, color = A1)
         }

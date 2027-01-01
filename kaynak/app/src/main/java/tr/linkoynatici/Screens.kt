@@ -853,6 +853,8 @@ fun SettingsScreen(state: AppState) {
                 if (PROJECT_URL.isNotEmpty()) Text(L("Kaynak kod ve sorun bildirme: ", "Source code and bug reports: ") + PROJECT_URL.removePrefix("https://"), fontSize = 13.sp, color = A1)
                 Text(L("Film ve dizi bilgileri, afişler ve Türkçe çeviriler Trakt'tan (trakt.tv), altyazılar OpenSubtitles'tan (isteğe bağlı SubDL), ücretsiz klasikler Internet Archive'dan gelir. Bu uygulama Trakt'ı kullanır ancak Trakt tarafından onaylanmamış veya sertifikalanmamıştır. IMDb puanları: Information courtesy of IMDb (imdb.com). Used with permission.",
                     "Movie and series data, posters and translations: Trakt (trakt.tv). Subtitles: OpenSubtitles (optionally SubDL). Free classics: Internet Archive. This app uses Trakt but is not endorsed or certified by Trakt. Ratings: Information courtesy of IMDb (imdb.com). Used with permission."), fontSize = 12.sp, color = Muted2)
+                Text(L("Rehberdeki film görselleri: Big Buck Bunny, Sintel, Tears of Steel, Cosmos Laundromat, Spring © Blender Foundation (CC BY); The Kid, Sherlock Jr. (kamu malı). Wikimedia Commons.",
+                    "Film pictures in the guide: Big Buck Bunny, Sintel, Tears of Steel, Cosmos Laundromat, Spring © Blender Foundation (CC BY); The Kid, Sherlock Jr. (public domain). Wikimedia Commons."), fontSize = 12.sp, color = Muted2)
                 Text(L("Kullanılan açık kaynak bileşenler: yt-dlp, youtubedl-android, Media3 ExoPlayer, Cronet, Coil, jsoup, ZXing.",
                     "Open source components: yt-dlp, youtubedl-android, Media3 ExoPlayer, Cronet, Coil, jsoup, ZXing."), fontSize = 12.sp, color = Muted2)
             }
